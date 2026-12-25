@@ -57,8 +57,11 @@ Sign-in, roles, backups and PostgreSQL must come before any real data, whichever
 4. Are the severities and the three-day window for duplicate payments right?
 5. Should overdue invoices be one exception per customer instead of one per invoice?
 6. Which accounting system's export should be supported first?
-7. Should this repository stay public, and under which license? It has none now, so others may read
-   the code but have no right to use it.
+7. Which license should the code have? It has none now, so others may read it but have no right to
+   use it.
+
+Decided on 2026-12-24: this repository stays public. So check every commit for secrets, personal
+data and real financial data before pushing it.
 
 ## Notes for the next developer
 
