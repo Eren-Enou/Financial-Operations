@@ -1,0 +1,37 @@
+/** Short names for the generated API types. Run `npm run gen:api` after the backend changes. */
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+export type AppliedLine = Schemas["AppliedLineOut"];
+export type AuditEvent = Schemas["AuditEventOut"];
+export type Bucket = Schemas["Bucket"];
+export type Correspondence = Schemas["CorrespondenceOut"];
+export type CustomerBalances = Schemas["CustomerBalancesOut"];
+export type CustomerDetail = Schemas["CustomerDetailOut"];
+export type Dashboard = Schemas["DashboardOut"];
+export type DetectionRun = Schemas["DetectionRunOut"];
+export type DevIdentity = Schemas["DevIdentityOut"];
+export type ExceptionDetail = Schemas["ExceptionDetailOut"];
+export type ExceptionRow = Schemas["ExceptionOut"];
+export type Exceptions = Schemas["ExceptionsOut"];
+export type ImportBatch = Schemas["ImportOut"];
+export type ImportRows = Schemas["ImportRowsOut"];
+export type ImportTemplate = Schemas["TemplateOut"];
+export type InvoiceDetail = Schemas["InvoiceDetailOut"];
+export type InvoiceRow = Schemas["InvoiceRowOut"];
+export type Invoices = Schemas["InvoicesOut"];
+export type Issue = Schemas["IssueOut"];
+export type PromiseToPay = Schemas["PromiseOut"];
+export type RecordRef = Schemas["RecordRef"];
+export type RecordType = Schemas["RecordType"];
+export type Rule = Schemas["RuleOut"];
+export type SettlementDetail = Schemas["SettlementDetailOut"];
+export type SettlementRow = Schemas["SettlementRowOut"];
+export type Settlements = Schemas["SettlementsOut"];
+export type SourceRecord = Schemas["SourceRecordDetailOut"];
+export type SourceRow = Schemas["SourceRecordOut"];
+export type Summary = Schemas["SummaryOut"];
+export type Task = Schemas["TaskOut"];
+export type TaskDetail = Schemas["TaskDetailOut"];
+export type Totals = Schemas["TotalsOut"];
+export type User = Schemas["UserOut"];

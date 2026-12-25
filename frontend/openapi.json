@@ -1,0 +1,7206 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Financial Operations Workspace API",
+  "description": "Development build. Identify the caller with the X-Dev-User-Id and X-Organization-Id headers. This is not authentication.",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/health": {
+   "get": {
+    "tags": [
+     "System"
+    ],
+    "summary": "Health",
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object",
+         "title": "Response Health Api Health Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/dev/identities": {
+   "get": {
+    "tags": [
+     "Identity"
+    ],
+    "summary": "List Dev Identities",
+    "description": "Development only: every user and organization pair that the identity switch offers.",
+    "operationId": "list_dev_identities_api_dev_identities_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DevIdentityOut"
+         },
+         "type": "array",
+         "title": "Response List Dev Identities Api Dev Identities Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/session": {
+   "get": {
+    "tags": [
+     "Identity"
+    ],
+    "summary": "Current Session",
+    "operationId": "current_session_api_session_get",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/users": {
+   "get": {
+    "tags": [
+     "Identity"
+    ],
+    "summary": "List Users",
+    "description": "The organization's active members, such as for assigning a task.",
+    "operationId": "list_users_api_users_get",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/UserOut"
+         },
+         "title": "Response List Users Api Users Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/dashboard": {
+   "get": {
+    "tags": [
+     "Dashboard"
+    ],
+    "summary": "Dashboard",
+    "operationId": "dashboard_api_dashboard_get",
+    "parameters": [
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Reporting date. Today when left out.",
+       "title": "As Of"
+      },
+      "description": "Reporting date. Today when left out."
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DashboardOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/import-templates": {
+   "get": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "List Templates",
+    "description": "The fields of each supported CSV file.",
+    "operationId": "list_templates_api_import_templates_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TemplateOut"
+         },
+         "type": "array",
+         "title": "Response List Templates Api Import Templates Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/import-templates/{record_type}/example.csv": {
+   "get": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "Download Example",
+    "description": "An example file with synthetic data.",
+    "operationId": "download_example_api_import_templates__record_type__example_csv_get",
+    "parameters": [
+     {
+      "name": "record_type",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/RecordType"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/imports": {
+   "post": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "Upload",
+    "description": "Upload a CSV file and get a preview. Nothing is imported until the preview is committed.",
+    "operationId": "upload_api_imports_post",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_api_imports_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "List Imports",
+    "operationId": "list_imports_api_imports_get",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ImportOut"
+         },
+         "title": "Response List Imports Api Imports Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/imports/{batch_id}": {
+   "get": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "Get Import",
+    "operationId": "get_import_api_imports__batch_id__get",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/imports/{batch_id}/rows": {
+   "get": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "List Import Rows",
+    "operationId": "list_import_rows_api_imports__batch_id__rows_get",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/RowStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "with_issues",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "With Issues"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportRowsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/imports/{batch_id}/mapping": {
+   "put": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "Change Mapping",
+    "description": "Choose other columns or another date format for a preview.",
+    "operationId": "change_mapping_api_imports__batch_id__mapping_put",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MappingIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/imports/{batch_id}/commit": {
+   "post": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "Commit Import",
+    "description": "Import the accepted rows, all or none, and run exception detection as of today.",
+    "operationId": "commit_import_api_imports__batch_id__commit_post",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/imports/{batch_id}/discard": {
+   "post": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "Discard Import",
+    "operationId": "discard_import_api_imports__batch_id__discard_post",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/source-records/{source_record_id}": {
+   "get": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "Get Source Record",
+    "description": "The original row behind an accounting record, exactly as it was uploaded.",
+    "operationId": "get_source_record_api_source_records__source_record_id__get",
+    "parameters": [
+     {
+      "name": "source_record_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Source Record Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SourceRecordDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/receivables/summary": {
+   "get": {
+    "tags": [
+     "Receivables"
+    ],
+    "summary": "Receivables Summary",
+    "description": "Totals per currency. Different currencies are never added together.",
+    "operationId": "receivables_summary_api_receivables_summary_get",
+    "parameters": [
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Reporting date. Today when left out.",
+       "title": "As Of"
+      },
+      "description": "Reporting date. Today when left out."
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SummaryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/receivables/customers": {
+   "get": {
+    "tags": [
+     "Receivables"
+    ],
+    "summary": "Customer Balances",
+    "description": "One row per customer and currency.",
+    "operationId": "customer_balances_api_receivables_customers_get",
+    "parameters": [
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Reporting date. Today when left out.",
+       "title": "As Of"
+      },
+      "description": "Reporting date. Today when left out."
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "currency",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Currency"
+      }
+     },
+     {
+      "name": "overdue_only",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Overdue Only"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomerBalancesOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/receivables/invoices": {
+   "get": {
+    "tags": [
+     "Receivables"
+    ],
+    "summary": "List Invoices",
+    "operationId": "list_invoices_api_receivables_invoices_get",
+    "parameters": [
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Reporting date. Today when left out.",
+       "title": "As Of"
+      },
+      "description": "Reporting date. Today when left out."
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "all",
+        "open",
+        "overdue",
+        "paid",
+        "over_applied"
+       ],
+       "type": "string",
+       "default": "open",
+       "title": "View"
+      }
+     },
+     {
+      "name": "bucket",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/Bucket"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Bucket"
+      }
+     },
+     {
+      "name": "currency",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Currency"
+      }
+     },
+     {
+      "name": "customer_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Customer Id"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "number",
+        "customer",
+        "issued_on",
+        "due_on",
+        "amount",
+        "outstanding",
+        "days_past_due"
+       ],
+       "type": "string",
+       "default": "due_on",
+       "title": "Sort"
+      }
+     },
+     {
+      "name": "descending",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Descending"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvoicesOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/receivables/settlements": {
+   "get": {
+    "tags": [
+     "Receivables"
+    ],
+    "summary": "List Settlements",
+    "description": "Payments and credits, with how much of each is applied.",
+    "operationId": "list_settlements_api_receivables_settlements_get",
+    "parameters": [
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Reporting date. Today when left out.",
+       "title": "As Of"
+      },
+      "description": "Reporting date. Today when left out."
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/SettlementKind"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "unapplied_only",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Unapplied Only"
+      }
+     },
+     {
+      "name": "currency",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Currency"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "external_id",
+        "customer",
+        "dated_on",
+        "amount",
+        "unapplied"
+       ],
+       "type": "string",
+       "default": "dated_on",
+       "title": "Sort"
+      }
+     },
+     {
+      "name": "descending",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": true,
+       "title": "Descending"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettlementsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/customers/{customer_id}": {
+   "get": {
+    "tags": [
+     "Receivables"
+    ],
+    "summary": "Customer Detail",
+    "operationId": "customer_detail_api_customers__customer_id__get",
+    "parameters": [
+     {
+      "name": "customer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Customer Id"
+      }
+     },
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Reporting date. Today when left out.",
+       "title": "As Of"
+      },
+      "description": "Reporting date. Today when left out."
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomerDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/invoices/{invoice_id}": {
+   "get": {
+    "tags": [
+     "Receivables"
+    ],
+    "summary": "Invoice Detail",
+    "description": "An invoice with every amount applied to it, which explains its outstanding balance.",
+    "operationId": "invoice_detail_api_invoices__invoice_id__get",
+    "parameters": [
+     {
+      "name": "invoice_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Invoice Id"
+      }
+     },
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Reporting date. Today when left out.",
+       "title": "As Of"
+      },
+      "description": "Reporting date. Today when left out."
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvoiceDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/settlements/{kind}/{settlement_id}": {
+   "get": {
+    "tags": [
+     "Receivables"
+    ],
+    "summary": "Settlement Detail",
+    "description": "A payment or credit with every invoice that it is applied to.",
+    "operationId": "settlement_detail_api_settlements__kind___settlement_id__get",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/SettlementKind"
+      }
+     },
+     {
+      "name": "settlement_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Settlement Id"
+      }
+     },
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Reporting date. Today when left out.",
+       "title": "As Of"
+      },
+      "description": "Reporting date. Today when left out."
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettlementDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/exceptions/rules": {
+   "get": {
+    "tags": [
+     "Exceptions"
+    ],
+    "summary": "List Rules",
+    "operationId": "list_rules_api_exceptions_rules_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/RuleOut"
+         },
+         "type": "array",
+         "title": "Response List Rules Api Exceptions Rules Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/exceptions": {
+   "get": {
+    "tags": [
+     "Exceptions"
+    ],
+    "summary": "List Exceptions",
+    "description": "Exceptions, most severe first. `active_only` leaves out the resolved ones.",
+    "operationId": "list_exceptions_api_exceptions_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/ExceptionStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "active_only",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Active Only"
+      }
+     },
+     {
+      "name": "rule_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rule Id"
+      }
+     },
+     {
+      "name": "severity",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/Severity-Input"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Severity"
+      }
+     },
+     {
+      "name": "classification",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/Classification"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Classification"
+      }
+     },
+     {
+      "name": "customer_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Customer Id"
+      }
+     },
+     {
+      "name": "entity_type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Entity Type"
+      }
+     },
+     {
+      "name": "entity_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Entity Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExceptionsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/exceptions/run": {
+   "post": {
+    "tags": [
+     "Exceptions"
+    ],
+    "summary": "Run Detection",
+    "description": "Check every record against every rule, as of a reporting date.",
+    "operationId": "run_detection_api_exceptions_run_post",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RunIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DetectionRunOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/exceptions/{exception_id}": {
+   "get": {
+    "tags": [
+     "Exceptions"
+    ],
+    "summary": "Get Exception",
+    "operationId": "get_exception_api_exceptions__exception_id__get",
+    "parameters": [
+     {
+      "name": "exception_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Exception Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExceptionDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/exceptions/{exception_id}/status": {
+   "post": {
+    "tags": [
+     "Exceptions"
+    ],
+    "summary": "Change Status",
+    "operationId": "change_status_api_exceptions__exception_id__status_post",
+    "parameters": [
+     {
+      "name": "exception_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Exception Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StatusIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExceptionDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/exceptions/{exception_id}/notes": {
+   "post": {
+    "tags": [
+     "Exceptions"
+    ],
+    "summary": "Add Note",
+    "operationId": "add_note_api_exceptions__exception_id__notes_post",
+    "parameters": [
+     {
+      "name": "exception_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Exception Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__exceptions__api__NoteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExceptionDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tasks": {
+   "get": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "List Tasks",
+    "description": "Tasks by due date, with undated ones last.",
+    "operationId": "list_tasks_api_tasks_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/TaskStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "active_only",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Active Only"
+      }
+     },
+     {
+      "name": "assignee_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Assignee Id"
+      }
+     },
+     {
+      "name": "customer_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Customer Id"
+      }
+     },
+     {
+      "name": "invoice_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Invoice Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/TaskOut"
+         },
+         "title": "Response List Tasks Api Tasks Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Create Task",
+    "description": "Create a task. From an exception, its customer and invoice are filled in when left out.",
+    "operationId": "create_task_api_tasks_post",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TaskIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tasks/{task_id}": {
+   "get": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Get Task",
+    "operationId": "get_task_api_tasks__task_id__get",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Task Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Update Task",
+    "operationId": "update_task_api_tasks__task_id__patch",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Task Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TaskPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tasks/{task_id}/resolve": {
+   "post": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Resolve Task",
+    "operationId": "resolve_task_api_tasks__task_id__resolve_post",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Task Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResolveIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tasks/{task_id}/reopen": {
+   "post": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Reopen Task",
+    "operationId": "reopen_task_api_tasks__task_id__reopen_post",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Task Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/tasks/{task_id}/notes": {
+   "post": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Add Task Note",
+    "operationId": "add_task_note_api_tasks__task_id__notes_post",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Task Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__workflow__api__NoteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/correspondence": {
+   "get": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "List Correspondence",
+    "operationId": "list_correspondence_api_correspondence_get",
+    "parameters": [
+     {
+      "name": "customer_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Customer Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CorrespondenceOut"
+         },
+         "title": "Response List Correspondence Api Correspondence Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Record Correspondence",
+    "description": "Record a contact that took place, or keep a draft. This never sends anything.",
+    "operationId": "record_correspondence_api_correspondence_post",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CorrespondenceIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CorrespondenceOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/correspondence/{item_id}/log": {
+   "post": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Log Draft",
+    "description": "Mark a draft as sent by the user, outside this application.",
+    "operationId": "log_draft_api_correspondence__item_id__log_post",
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Item Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LogDraftIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CorrespondenceOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/promises": {
+   "get": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "List Promises",
+    "operationId": "list_promises_api_promises_get",
+    "parameters": [
+     {
+      "name": "customer_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Customer Id"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PromiseStatus"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PromiseOut"
+         },
+         "title": "Response List Promises Api Promises Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Record Promise",
+    "description": "Record what a customer promised. It never changes what they owe.",
+    "operationId": "record_promise_api_promises_post",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PromiseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PromiseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/promises/{promise_id}/status": {
+   "post": {
+    "tags": [
+     "Workflow"
+    ],
+    "summary": "Change Promise Status",
+    "operationId": "change_promise_status_api_promises__promise_id__status_post",
+    "parameters": [
+     {
+      "name": "promise_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Promise Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PromiseStatusIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PromiseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/audit": {
+   "get": {
+    "tags": [
+     "Audit"
+    ],
+    "summary": "List Audit Events",
+    "operationId": "list_audit_events_api_audit_get",
+    "parameters": [
+     {
+      "name": "entity_type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Entity Type"
+      }
+     },
+     {
+      "name": "entity_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Entity Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AuditEventOut"
+         },
+         "title": "Response List Audit Events Api Audit Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AccountingActivityOut": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "customer_id": {
+      "type": "integer",
+      "title": "Customer Id"
+     },
+     "customer_name": {
+      "type": "string",
+      "title": "Customer Name"
+     },
+     "dated_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Dated On"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "id",
+     "label",
+     "customer_id",
+     "customer_name",
+     "dated_on",
+     "amount",
+     "currency"
+    ],
+    "title": "AccountingActivityOut",
+    "description": "An invoice, payment or credit, by its own date."
+   },
+   "AppliedLineOut": {
+    "properties": {
+     "allocation_id": {
+      "type": "integer",
+      "title": "Allocation Id"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/SettlementKind"
+     },
+     "settlement_id": {
+      "type": "integer",
+      "title": "Settlement Id"
+     },
+     "settlement_label": {
+      "type": "string",
+      "title": "Settlement Label"
+     },
+     "invoice_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invoice Id"
+     },
+     "invoice_reference": {
+      "type": "string",
+      "title": "Invoice Reference"
+     },
+     "unresolved_reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UnresolvedReason"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "applied_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Applied On"
+     },
+     "effective_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective On"
+     },
+     "counted": {
+      "type": "boolean",
+      "title": "Counted"
+     }
+    },
+    "type": "object",
+    "required": [
+     "allocation_id",
+     "kind",
+     "settlement_id",
+     "settlement_label",
+     "invoice_id",
+     "invoice_reference",
+     "unresolved_reason",
+     "amount",
+     "applied_on",
+     "effective_on",
+     "counted"
+    ],
+    "title": "AppliedLineOut",
+    "description": "One allocation, and whether it counts on the reporting date."
+   },
+   "AuditEventOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "actor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "entity_type": {
+      "type": "string",
+      "title": "Entity Type"
+     },
+     "entity_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Id"
+     },
+     "summary": {
+      "type": "string",
+      "title": "Summary"
+     },
+     "details": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Details"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "actor",
+     "action",
+     "entity_type",
+     "entity_id",
+     "summary",
+     "details",
+     "created_at"
+    ],
+    "title": "AuditEventOut"
+   },
+   "BatchStatus": {
+    "type": "string",
+    "enum": [
+     "previewed",
+     "committed",
+     "discarded"
+    ],
+    "title": "BatchStatus"
+   },
+   "Body_upload_api_imports_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "record_type": {
+      "$ref": "#/components/schemas/RecordType"
+     },
+     "date_format": {
+      "$ref": "#/components/schemas/DateFormat",
+      "default": "YYYY-MM-DD"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "record_type"
+    ],
+    "title": "Body_upload_api_imports_post"
+   },
+   "Bucket": {
+    "type": "string",
+    "enum": [
+     "current",
+     "days_1_30",
+     "days_31_60",
+     "days_61_90",
+     "days_over_90",
+     "no_due_date"
+    ],
+    "title": "Bucket"
+   },
+   "BucketOut": {
+    "properties": {
+     "bucket": {
+      "$ref": "#/components/schemas/Bucket"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "invoices": {
+      "type": "integer",
+      "title": "Invoices"
+     }
+    },
+    "type": "object",
+    "required": [
+     "bucket",
+     "amount",
+     "invoices"
+    ],
+    "title": "BucketOut"
+   },
+   "Channel": {
+    "type": "string",
+    "enum": [
+     "email",
+     "phone",
+     "letter",
+     "meeting",
+     "other"
+    ],
+    "title": "Channel"
+   },
+   "Classification": {
+    "type": "string",
+    "enum": [
+     "confirmed",
+     "potential"
+    ],
+    "title": "Classification"
+   },
+   "CorrespondenceIn": {
+    "properties": {
+     "customer_id": {
+      "type": "integer",
+      "title": "Customer Id"
+     },
+     "invoice_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invoice Id"
+     },
+     "task_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Task Id"
+     },
+     "channel": {
+      "$ref": "#/components/schemas/Channel"
+     },
+     "direction": {
+      "$ref": "#/components/schemas/Direction",
+      "default": "outbound"
+     },
+     "status": {
+      "$ref": "#/components/schemas/CorrespondenceStatus"
+     },
+     "contact": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
+     "body": {
+      "type": "string",
+      "maxLength": 10000,
+      "minLength": 1,
+      "title": "Body"
+     },
+     "occurred_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Occurred On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "customer_id",
+     "channel",
+     "status",
+     "body"
+    ],
+    "title": "CorrespondenceIn"
+   },
+   "CorrespondenceOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "customer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RecordRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "invoice": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RecordRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "task_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Task Id"
+     },
+     "channel": {
+      "$ref": "#/components/schemas/Channel"
+     },
+     "direction": {
+      "$ref": "#/components/schemas/Direction"
+     },
+     "status": {
+      "$ref": "#/components/schemas/CorrespondenceStatus"
+     },
+     "contact": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "occurred_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Occurred On"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "customer",
+     "invoice",
+     "task_id",
+     "channel",
+     "direction",
+     "status",
+     "contact",
+     "subject",
+     "body",
+     "occurred_on",
+     "created_by",
+     "created_at"
+    ],
+    "title": "CorrespondenceOut"
+   },
+   "CorrespondenceStatus": {
+    "type": "string",
+    "enum": [
+     "draft",
+     "logged"
+    ],
+    "title": "CorrespondenceStatus"
+   },
+   "CurrencySumOut": {
+    "properties": {
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "open_amount": {
+      "type": "string",
+      "title": "Open Amount",
+      "description": "Exact decimal text in the stated currency."
+     }
+    },
+    "type": "object",
+    "required": [
+     "currency",
+     "amount",
+     "open_amount"
+    ],
+    "title": "CurrencySumOut"
+   },
+   "CustomerBalanceOut": {
+    "properties": {
+     "customer_id": {
+      "type": "integer",
+      "title": "Customer Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "totals": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TotalsOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "customer_id",
+     "code",
+     "name",
+     "totals"
+    ],
+    "title": "CustomerBalanceOut"
+   },
+   "CustomerBalancesOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CustomerBalanceOut"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "rows"
+    ],
+    "title": "CustomerBalancesOut"
+   },
+   "CustomerDetailOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "customer": {
+      "$ref": "#/components/schemas/CustomerOut"
+     },
+     "totals": {
+      "items": {
+       "$ref": "#/components/schemas/TotalsOut"
+      },
+      "type": "array",
+      "title": "Totals"
+     },
+     "invoices": {
+      "items": {
+       "$ref": "#/components/schemas/InvoiceRowOut"
+      },
+      "type": "array",
+      "title": "Invoices"
+     },
+     "settlements": {
+      "items": {
+       "$ref": "#/components/schemas/SettlementRowOut"
+      },
+      "type": "array",
+      "title": "Settlements"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "customer",
+     "totals",
+     "invoices",
+     "settlements"
+    ],
+    "title": "CustomerDetailOut"
+   },
+   "CustomerOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
+     },
+     "payment_terms_days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Payment Terms Days"
+     },
+     "source_record_id": {
+      "type": "integer",
+      "title": "Source Record Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "name",
+     "email",
+     "phone",
+     "payment_terms_days",
+     "source_record_id"
+    ],
+    "title": "CustomerOut"
+   },
+   "DashboardOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "currencies": {
+      "items": {
+       "$ref": "#/components/schemas/TotalsOut"
+      },
+      "type": "array",
+      "title": "Currencies"
+     },
+     "last_run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DetectionRunOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "open_exceptions": {
+      "type": "integer",
+      "title": "Open Exceptions"
+     },
+     "exceptions_by_severity": {
+      "items": {
+       "$ref": "#/components/schemas/SeverityCountOut"
+      },
+      "type": "array",
+      "title": "Exceptions By Severity"
+     },
+     "exceptions_by_rule": {
+      "items": {
+       "$ref": "#/components/schemas/RuleCountOut"
+      },
+      "type": "array",
+      "title": "Exceptions By Rule"
+     },
+     "top_exceptions": {
+      "items": {
+       "$ref": "#/components/schemas/ExceptionOut"
+      },
+      "type": "array",
+      "title": "Top Exceptions"
+     },
+     "open_tasks": {
+      "type": "integer",
+      "title": "Open Tasks"
+     },
+     "overdue_tasks": {
+      "type": "integer",
+      "title": "Overdue Tasks"
+     },
+     "unassigned_tasks": {
+      "type": "integer",
+      "title": "Unassigned Tasks"
+     },
+     "next_tasks": {
+      "items": {
+       "$ref": "#/components/schemas/TaskOut"
+      },
+      "type": "array",
+      "title": "Next Tasks"
+     },
+     "promises_past_due": {
+      "items": {
+       "$ref": "#/components/schemas/PromiseOut"
+      },
+      "type": "array",
+      "title": "Promises Past Due"
+     },
+     "recent_imports": {
+      "items": {
+       "$ref": "#/components/schemas/ImportOut"
+      },
+      "type": "array",
+      "title": "Recent Imports"
+     },
+     "recent_accounting": {
+      "items": {
+       "$ref": "#/components/schemas/AccountingActivityOut"
+      },
+      "type": "array",
+      "title": "Recent Accounting"
+     },
+     "recent_activity": {
+      "items": {
+       "$ref": "#/components/schemas/AuditEventOut"
+      },
+      "type": "array",
+      "title": "Recent Activity"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "currencies",
+     "last_run",
+     "open_exceptions",
+     "exceptions_by_severity",
+     "exceptions_by_rule",
+     "top_exceptions",
+     "open_tasks",
+     "overdue_tasks",
+     "unassigned_tasks",
+     "next_tasks",
+     "promises_past_due",
+     "recent_imports",
+     "recent_accounting",
+     "recent_activity"
+    ],
+    "title": "DashboardOut"
+   },
+   "DateFormat": {
+    "type": "string",
+    "enum": [
+     "YYYY-MM-DD",
+     "MM/DD/YYYY",
+     "DD/MM/YYYY"
+    ],
+    "title": "DateFormat",
+    "description": "Chosen by the user, never guessed: 03/04/2026 is two different days."
+   },
+   "DetectionRunOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "new_count": {
+      "type": "integer",
+      "title": "New Count"
+     },
+     "continuing_count": {
+      "type": "integer",
+      "title": "Continuing Count"
+     },
+     "cleared_count": {
+      "type": "integer",
+      "title": "Cleared Count"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "as_of",
+     "new_count",
+     "continuing_count",
+     "cleared_count",
+     "created_at"
+    ],
+    "title": "DetectionRunOut"
+   },
+   "DevIdentityOut": {
+    "properties": {
+     "user_id": {
+      "type": "integer",
+      "title": "User Id"
+     },
+     "user_name": {
+      "type": "string",
+      "title": "User Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "organization": {
+      "$ref": "#/components/schemas/OrganizationOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user_id",
+     "user_name",
+     "role",
+     "organization"
+    ],
+    "title": "DevIdentityOut"
+   },
+   "Direction": {
+    "type": "string",
+    "enum": [
+     "outbound",
+     "inbound"
+    ],
+    "title": "Direction"
+   },
+   "ExceptionDetailOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     },
+     "rule_name": {
+      "type": "string",
+      "title": "Rule Name"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "explanation": {
+      "type": "string",
+      "title": "Explanation"
+     },
+     "severity": {
+      "$ref": "#/components/schemas/app__modules__exceptions__rules__Severity"
+     },
+     "classification": {
+      "$ref": "#/components/schemas/Classification"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ExceptionStatus"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Outcome"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Id"
+     },
+     "customer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Name"
+     },
+     "amount": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "first_detected_on": {
+      "type": "string",
+      "format": "date",
+      "title": "First Detected On"
+     },
+     "last_detected_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Last Detected On"
+     },
+     "is_current": {
+      "type": "boolean",
+      "title": "Is Current"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "records": {
+      "items": {
+       "$ref": "#/components/schemas/RecordRef"
+      },
+      "type": "array",
+      "title": "Records"
+     },
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/ExceptionEventOut"
+      },
+      "type": "array",
+      "title": "Events"
+     },
+     "tasks": {
+      "items": {
+       "$ref": "#/components/schemas/LinkedTaskOut"
+      },
+      "type": "array",
+      "title": "Tasks"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "rule_id",
+     "rule_name",
+     "title",
+     "explanation",
+     "severity",
+     "classification",
+     "status",
+     "outcome",
+     "customer_id",
+     "customer_name",
+     "amount",
+     "currency",
+     "first_detected_on",
+     "last_detected_on",
+     "is_current",
+     "created_at",
+     "updated_at",
+     "records",
+     "events",
+     "tasks"
+    ],
+    "title": "ExceptionDetailOut"
+   },
+   "ExceptionEventOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "from_status": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExceptionStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "to_status": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExceptionStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Outcome"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "actor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "from_status",
+     "to_status",
+     "outcome",
+     "note",
+     "actor",
+     "created_at"
+    ],
+    "title": "ExceptionEventOut"
+   },
+   "ExceptionOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     },
+     "rule_name": {
+      "type": "string",
+      "title": "Rule Name"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "explanation": {
+      "type": "string",
+      "title": "Explanation"
+     },
+     "severity": {
+      "$ref": "#/components/schemas/app__modules__exceptions__rules__Severity"
+     },
+     "classification": {
+      "$ref": "#/components/schemas/Classification"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ExceptionStatus"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Outcome"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Id"
+     },
+     "customer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Name"
+     },
+     "amount": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "first_detected_on": {
+      "type": "string",
+      "format": "date",
+      "title": "First Detected On"
+     },
+     "last_detected_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Last Detected On"
+     },
+     "is_current": {
+      "type": "boolean",
+      "title": "Is Current"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "records": {
+      "items": {
+       "$ref": "#/components/schemas/RecordRef"
+      },
+      "type": "array",
+      "title": "Records"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "rule_id",
+     "rule_name",
+     "title",
+     "explanation",
+     "severity",
+     "classification",
+     "status",
+     "outcome",
+     "customer_id",
+     "customer_name",
+     "amount",
+     "currency",
+     "first_detected_on",
+     "last_detected_on",
+     "is_current",
+     "created_at",
+     "updated_at",
+     "records"
+    ],
+    "title": "ExceptionOut"
+   },
+   "ExceptionStatus": {
+    "type": "string",
+    "enum": [
+     "open",
+     "investigating",
+     "resolved"
+    ],
+    "title": "ExceptionStatus"
+   },
+   "ExceptionsOut": {
+    "properties": {
+     "last_run": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DetectionRunOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ExceptionOut"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "last_run",
+     "rows"
+    ],
+    "title": "ExceptionsOut"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "ImportOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "record_type": {
+      "$ref": "#/components/schemas/RecordType"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "file_sha256": {
+      "type": "string",
+      "title": "File Sha256"
+     },
+     "file_size": {
+      "type": "integer",
+      "title": "File Size"
+     },
+     "encoding": {
+      "type": "string",
+      "title": "Encoding"
+     },
+     "date_format": {
+      "$ref": "#/components/schemas/DateFormat"
+     },
+     "headers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Headers"
+     },
+     "mapping": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Mapping"
+     },
+     "notices": {
+      "items": {
+       "$ref": "#/components/schemas/IssueOut"
+      },
+      "type": "array",
+      "title": "Notices"
+     },
+     "status": {
+      "$ref": "#/components/schemas/BatchStatus"
+     },
+     "is_duplicate": {
+      "type": "boolean",
+      "title": "Is Duplicate"
+     },
+     "total_rows": {
+      "type": "integer",
+      "title": "Total Rows"
+     },
+     "accepted_rows": {
+      "type": "integer",
+      "title": "Accepted Rows"
+     },
+     "rejected_rows": {
+      "type": "integer",
+      "title": "Rejected Rows"
+     },
+     "conflict_rows": {
+      "type": "integer",
+      "title": "Conflict Rows"
+     },
+     "already_imported_rows": {
+      "type": "integer",
+      "title": "Already Imported Rows"
+     },
+     "warning_rows": {
+      "type": "integer",
+      "title": "Warning Rows"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "committed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Committed By"
+     },
+     "committed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Committed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "record_type",
+     "filename",
+     "file_sha256",
+     "file_size",
+     "encoding",
+     "date_format",
+     "headers",
+     "mapping",
+     "notices",
+     "status",
+     "is_duplicate",
+     "total_rows",
+     "accepted_rows",
+     "rejected_rows",
+     "conflict_rows",
+     "already_imported_rows",
+     "warning_rows",
+     "created_by",
+     "created_at",
+     "committed_by",
+     "committed_at"
+    ],
+    "title": "ImportOut"
+   },
+   "ImportRowsOut": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/SourceRecordOut"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "rows"
+    ],
+    "title": "ImportRowsOut"
+   },
+   "InvoiceDetailOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InvoiceRowOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "number": {
+      "type": "string",
+      "title": "Number"
+     },
+     "customer_id": {
+      "type": "integer",
+      "title": "Customer Id"
+     },
+     "customer_name": {
+      "type": "string",
+      "title": "Customer Name"
+     },
+     "issued_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Issued On"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "memo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Memo"
+     },
+     "source_record_id": {
+      "type": "integer",
+      "title": "Source Record Id"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/AppliedLineOut"
+      },
+      "type": "array",
+      "title": "Lines"
+     },
+     "exception_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Exception Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "position",
+     "number",
+     "customer_id",
+     "customer_name",
+     "issued_on",
+     "due_on",
+     "memo",
+     "source_record_id",
+     "lines",
+     "exception_ids"
+    ],
+    "title": "InvoiceDetailOut"
+   },
+   "InvoiceRowOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "number": {
+      "type": "string",
+      "title": "Number"
+     },
+     "customer_id": {
+      "type": "integer",
+      "title": "Customer Id"
+     },
+     "customer_name": {
+      "type": "string",
+      "title": "Customer Name"
+     },
+     "issued_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Issued On"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "paid": {
+      "type": "string",
+      "title": "Paid",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "credited": {
+      "type": "string",
+      "title": "Credited",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "outstanding": {
+      "type": "string",
+      "title": "Outstanding",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "over_applied": {
+      "type": "string",
+      "title": "Over Applied",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "status": {
+      "$ref": "#/components/schemas/InvoiceStatus"
+     },
+     "bucket": {
+      "$ref": "#/components/schemas/Bucket"
+     },
+     "days_past_due": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Past Due"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "number",
+     "customer_id",
+     "customer_name",
+     "issued_on",
+     "due_on",
+     "currency",
+     "amount",
+     "paid",
+     "credited",
+     "outstanding",
+     "over_applied",
+     "status",
+     "bucket",
+     "days_past_due"
+    ],
+    "title": "InvoiceRowOut"
+   },
+   "InvoiceStatus": {
+    "type": "string",
+    "enum": [
+     "unpaid",
+     "partially_paid",
+     "paid",
+     "over_applied"
+    ],
+    "title": "InvoiceStatus"
+   },
+   "InvoicesOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "sums": {
+      "items": {
+       "$ref": "#/components/schemas/CurrencySumOut"
+      },
+      "type": "array",
+      "title": "Sums"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/InvoiceRowOut"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "total",
+     "sums",
+     "rows"
+    ],
+    "title": "InvoicesOut"
+   },
+   "IssueOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "severity": {
+      "$ref": "#/components/schemas/app__modules__imports__types__Severity"
+     },
+     "field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message",
+     "severity"
+    ],
+    "title": "IssueOut"
+   },
+   "LinkedTaskOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "status"
+    ],
+    "title": "LinkedTaskOut"
+   },
+   "LogDraftIn": {
+    "properties": {
+     "occurred_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Occurred On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "occurred_on"
+    ],
+    "title": "LogDraftIn"
+   },
+   "MappingIn": {
+    "properties": {
+     "mapping": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Mapping"
+     },
+     "date_format": {
+      "$ref": "#/components/schemas/DateFormat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "mapping",
+     "date_format"
+    ],
+    "title": "MappingIn"
+   },
+   "OrganizationOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "base_currency": {
+      "type": "string",
+      "title": "Base Currency"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "base_currency"
+    ],
+    "title": "OrganizationOut"
+   },
+   "Outcome": {
+    "type": "string",
+    "enum": [
+     "discrepancy_corrected",
+     "discrepancy_accepted",
+     "not_a_discrepancy"
+    ],
+    "title": "Outcome",
+    "description": "What the investigation concluded. This is how a potential discrepancy gets confirmed."
+   },
+   "Priority": {
+    "type": "string",
+    "enum": [
+     "low",
+     "normal",
+     "high",
+     "urgent"
+    ],
+    "title": "Priority"
+   },
+   "PromiseIn": {
+    "properties": {
+     "customer_id": {
+      "type": "integer",
+      "title": "Customer Id"
+     },
+     "invoice_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invoice Id"
+     },
+     "task_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Task Id"
+     },
+     "amount": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Amount"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "promised_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Promised On"
+     },
+     "expected_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Expected On"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10000,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "customer_id",
+     "amount",
+     "currency",
+     "promised_on",
+     "expected_on"
+    ],
+    "title": "PromiseIn"
+   },
+   "PromiseOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "customer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RecordRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "invoice": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RecordRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "task_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Task Id"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "promised_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Promised On"
+     },
+     "expected_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Expected On"
+     },
+     "status": {
+      "$ref": "#/components/schemas/PromiseStatus"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "customer",
+     "invoice",
+     "task_id",
+     "amount",
+     "currency",
+     "promised_on",
+     "expected_on",
+     "status",
+     "note",
+     "created_by",
+     "created_at"
+    ],
+    "title": "PromiseOut"
+   },
+   "PromiseStatus": {
+    "type": "string",
+    "enum": [
+     "open",
+     "kept",
+     "broken",
+     "cancelled"
+    ],
+    "title": "PromiseStatus"
+   },
+   "PromiseStatusIn": {
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/PromiseStatus"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "PromiseStatusIn"
+   },
+   "RecordRef": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "id",
+     "label"
+    ],
+    "title": "RecordRef",
+    "description": "A link to an accounting record, with the name that people know it by."
+   },
+   "RecordType": {
+    "type": "string",
+    "enum": [
+     "customers",
+     "invoices",
+     "payments",
+     "credits"
+    ],
+    "title": "RecordType"
+   },
+   "ResolveIn": {
+    "properties": {
+     "resolution": {
+      "type": "string",
+      "maxLength": 10000,
+      "minLength": 1,
+      "title": "Resolution"
+     }
+    },
+    "type": "object",
+    "required": [
+     "resolution"
+    ],
+    "title": "ResolveIn"
+   },
+   "RowStatus": {
+    "type": "string",
+    "enum": [
+     "accepted",
+     "rejected",
+     "conflict",
+     "already_imported"
+    ],
+    "title": "RowStatus"
+   },
+   "RuleCountOut": {
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     },
+     "rule_name": {
+      "type": "string",
+      "title": "Rule Name"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rule_id",
+     "rule_name",
+     "count"
+    ],
+    "title": "RuleCountOut"
+   },
+   "RuleOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "classification": {
+      "$ref": "#/components/schemas/Classification"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "description",
+     "classification"
+    ],
+    "title": "RuleOut"
+   },
+   "RunIn": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     }
+    },
+    "type": "object",
+    "title": "RunIn"
+   },
+   "SessionOut": {
+    "properties": {
+     "user": {
+      "$ref": "#/components/schemas/UserOut"
+     },
+     "organization": {
+      "$ref": "#/components/schemas/OrganizationOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user",
+     "organization"
+    ],
+    "title": "SessionOut"
+   },
+   "SettlementDetailOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SettlementRowOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "kind": {
+      "$ref": "#/components/schemas/SettlementKind"
+     },
+     "external_id": {
+      "type": "string",
+      "title": "External Id"
+     },
+     "customer_id": {
+      "type": "integer",
+      "title": "Customer Id"
+     },
+     "customer_name": {
+      "type": "string",
+      "title": "Customer Name"
+     },
+     "dated_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Dated On"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Method"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "source_record_id": {
+      "type": "integer",
+      "title": "Source Record Id"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/AppliedLineOut"
+      },
+      "type": "array",
+      "title": "Lines"
+     },
+     "exception_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Exception Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "position",
+     "kind",
+     "external_id",
+     "customer_id",
+     "customer_name",
+     "dated_on",
+     "method",
+     "note",
+     "source_record_id",
+     "lines",
+     "exception_ids"
+    ],
+    "title": "SettlementDetailOut"
+   },
+   "SettlementKind": {
+    "type": "string",
+    "enum": [
+     "payment",
+     "credit"
+    ],
+    "title": "SettlementKind"
+   },
+   "SettlementRowOut": {
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/SettlementKind"
+     },
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "external_id": {
+      "type": "string",
+      "title": "External Id"
+     },
+     "customer_id": {
+      "type": "integer",
+      "title": "Customer Id"
+     },
+     "customer_name": {
+      "type": "string",
+      "title": "Customer Name"
+     },
+     "dated_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Dated On"
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "applied": {
+      "type": "string",
+      "title": "Applied",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "unapplied": {
+      "type": "string",
+      "title": "Unapplied",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "over_allocated": {
+      "type": "string",
+      "title": "Over Allocated",
+      "description": "Exact decimal text in the stated currency."
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "id",
+     "external_id",
+     "customer_id",
+     "customer_name",
+     "dated_on",
+     "reference",
+     "currency",
+     "amount",
+     "applied",
+     "unapplied",
+     "over_allocated"
+    ],
+    "title": "SettlementRowOut"
+   },
+   "SettlementsOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "sums": {
+      "items": {
+       "$ref": "#/components/schemas/CurrencySumOut"
+      },
+      "type": "array",
+      "title": "Sums"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/SettlementRowOut"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "total",
+     "sums",
+     "rows"
+    ],
+    "title": "SettlementsOut"
+   },
+   "Severity-Input": {
+    "type": "string",
+    "enum": [
+     "low",
+     "medium",
+     "high",
+     "critical"
+    ],
+    "title": "Severity"
+   },
+   "SeverityCountOut": {
+    "properties": {
+     "severity": {
+      "$ref": "#/components/schemas/app__modules__exceptions__rules__Severity"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "severity",
+     "count"
+    ],
+    "title": "SeverityCountOut"
+   },
+   "SourceRecordDetailOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "batch_id": {
+      "type": "integer",
+      "title": "Batch Id"
+     },
+     "row_number": {
+      "type": "integer",
+      "title": "Row Number"
+     },
+     "raw": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Raw"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RowStatus"
+     },
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/IssueOut"
+      },
+      "type": "array",
+      "title": "Issues"
+     },
+     "entity_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Type"
+     },
+     "entity_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Id"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "record_type": {
+      "$ref": "#/components/schemas/RecordType"
+     },
+     "imported_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Imported At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "batch_id",
+     "row_number",
+     "raw",
+     "status",
+     "issues",
+     "entity_type",
+     "entity_id",
+     "filename",
+     "record_type",
+     "imported_at"
+    ],
+    "title": "SourceRecordDetailOut"
+   },
+   "SourceRecordOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "batch_id": {
+      "type": "integer",
+      "title": "Batch Id"
+     },
+     "row_number": {
+      "type": "integer",
+      "title": "Row Number"
+     },
+     "raw": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Raw"
+     },
+     "status": {
+      "$ref": "#/components/schemas/RowStatus"
+     },
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/IssueOut"
+      },
+      "type": "array",
+      "title": "Issues"
+     },
+     "entity_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Type"
+     },
+     "entity_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "batch_id",
+     "row_number",
+     "raw",
+     "status",
+     "issues",
+     "entity_type",
+     "entity_id"
+    ],
+    "title": "SourceRecordOut"
+   },
+   "StatusIn": {
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/ExceptionStatus"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 5000,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Outcome"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "StatusIn"
+   },
+   "SummaryOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "currencies": {
+      "items": {
+       "$ref": "#/components/schemas/TotalsOut"
+      },
+      "type": "array",
+      "title": "Currencies"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "currencies"
+    ],
+    "title": "SummaryOut"
+   },
+   "TaskDetailOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "status": {
+      "$ref": "#/components/schemas/TaskStatus"
+     },
+     "priority": {
+      "$ref": "#/components/schemas/Priority"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "assignee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignee Id"
+     },
+     "assignee": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignee"
+     },
+     "customer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RecordRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "invoice": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RecordRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "exception_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exception Id"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "resolved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved By"
+     },
+     "resolved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved At"
+     },
+     "resolution": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolution"
+     },
+     "notes": {
+      "items": {
+       "$ref": "#/components/schemas/TaskNoteOut"
+      },
+      "type": "array",
+      "title": "Notes"
+     },
+     "correspondence": {
+      "items": {
+       "$ref": "#/components/schemas/CorrespondenceOut"
+      },
+      "type": "array",
+      "title": "Correspondence"
+     },
+     "promises": {
+      "items": {
+       "$ref": "#/components/schemas/PromiseOut"
+      },
+      "type": "array",
+      "title": "Promises"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "description",
+     "status",
+     "priority",
+     "due_on",
+     "assignee_id",
+     "assignee",
+     "customer",
+     "invoice",
+     "exception_id",
+     "created_by",
+     "created_at",
+     "updated_at",
+     "resolved_by",
+     "resolved_at",
+     "resolution",
+     "notes",
+     "correspondence",
+     "promises"
+    ],
+    "title": "TaskDetailOut"
+   },
+   "TaskIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10000,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "priority": {
+      "$ref": "#/components/schemas/Priority",
+      "default": "normal"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "assignee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignee Id"
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Id"
+     },
+     "invoice_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Invoice Id"
+     },
+     "exception_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exception Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "title": "TaskIn"
+   },
+   "TaskNoteOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "author": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Author"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "author",
+     "body",
+     "created_at"
+    ],
+    "title": "TaskNoteOut"
+   },
+   "TaskOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "status": {
+      "$ref": "#/components/schemas/TaskStatus"
+     },
+     "priority": {
+      "$ref": "#/components/schemas/Priority"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "assignee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignee Id"
+     },
+     "assignee": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignee"
+     },
+     "customer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RecordRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "invoice": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RecordRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "exception_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exception Id"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "resolved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved By"
+     },
+     "resolved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolved At"
+     },
+     "resolution": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolution"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "description",
+     "status",
+     "priority",
+     "due_on",
+     "assignee_id",
+     "assignee",
+     "customer",
+     "invoice",
+     "exception_id",
+     "created_by",
+     "created_at",
+     "updated_at",
+     "resolved_by",
+     "resolved_at",
+     "resolution"
+    ],
+    "title": "TaskOut"
+   },
+   "TaskPatch": {
+    "properties": {
+     "title": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 10000,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "priority": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Priority"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TaskStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "assignee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignee Id"
+     }
+    },
+    "type": "object",
+    "title": "TaskPatch",
+    "description": "Only the fields that are sent change."
+   },
+   "TaskStatus": {
+    "type": "string",
+    "enum": [
+     "open",
+     "in_progress",
+     "waiting",
+     "resolved"
+    ],
+    "title": "TaskStatus"
+   },
+   "TemplateColumnOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "required": {
+      "type": "boolean",
+      "title": "Required"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "label",
+     "required",
+     "description"
+    ],
+    "title": "TemplateColumnOut"
+   },
+   "TemplateOut": {
+    "properties": {
+     "record_type": {
+      "$ref": "#/components/schemas/RecordType"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/TemplateColumnOut"
+      },
+      "type": "array",
+      "title": "Columns"
+     }
+    },
+    "type": "object",
+    "required": [
+     "record_type",
+     "label",
+     "description",
+     "columns"
+    ],
+    "title": "TemplateOut"
+   },
+   "TotalsOut": {
+    "properties": {
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "invoiced": {
+      "type": "string",
+      "title": "Invoiced",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "payments": {
+      "type": "string",
+      "title": "Payments",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "credits": {
+      "type": "string",
+      "title": "Credits",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "net": {
+      "type": "string",
+      "title": "Net",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "outstanding": {
+      "type": "string",
+      "title": "Outstanding",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "overdue": {
+      "type": "string",
+      "title": "Overdue",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "over_applied": {
+      "type": "string",
+      "title": "Over Applied",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "unapplied_payments": {
+      "type": "string",
+      "title": "Unapplied Payments",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "unapplied_credits": {
+      "type": "string",
+      "title": "Unapplied Credits",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "over_allocated": {
+      "type": "string",
+      "title": "Over Allocated",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "difference": {
+      "type": "string",
+      "title": "Difference",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "open_invoices": {
+      "type": "integer",
+      "title": "Open Invoices"
+     },
+     "overdue_invoices": {
+      "type": "integer",
+      "title": "Overdue Invoices"
+     },
+     "oldest_due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oldest Due On"
+     },
+     "buckets": {
+      "items": {
+       "$ref": "#/components/schemas/BucketOut"
+      },
+      "type": "array",
+      "title": "Buckets"
+     }
+    },
+    "type": "object",
+    "required": [
+     "currency",
+     "invoiced",
+     "payments",
+     "credits",
+     "net",
+     "outstanding",
+     "overdue",
+     "over_applied",
+     "unapplied_payments",
+     "unapplied_credits",
+     "over_allocated",
+     "difference",
+     "open_invoices",
+     "overdue_invoices",
+     "oldest_due_on",
+     "buckets"
+    ],
+    "title": "TotalsOut"
+   },
+   "UnresolvedReason": {
+    "type": "string",
+    "enum": [
+     "invoice_not_found",
+     "invoice_of_other_customer",
+     "ambiguous_invoice_number",
+     "currency_mismatch"
+    ],
+    "title": "UnresolvedReason",
+    "description": "Why an allocation isn't tied to an invoice."
+   },
+   "UserOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "role"
+    ],
+    "title": "UserOut"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "app__modules__exceptions__api__NoteIn": {
+    "properties": {
+     "note": {
+      "type": "string",
+      "maxLength": 5000,
+      "minLength": 1,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "note"
+    ],
+    "title": "NoteIn"
+   },
+   "app__modules__exceptions__rules__Severity": {
+    "type": "string",
+    "enum": [
+     "low",
+     "medium",
+     "high",
+     "critical"
+    ],
+    "title": "Severity"
+   },
+   "app__modules__imports__types__Severity": {
+    "type": "string",
+    "enum": [
+     "error",
+     "warning",
+     "info"
+    ],
+    "title": "Severity"
+   },
+   "app__modules__workflow__api__NoteIn": {
+    "properties": {
+     "body": {
+      "type": "string",
+      "maxLength": 10000,
+      "minLength": 1,
+      "title": "Body"
+     }
+    },
+    "type": "object",
+    "required": [
+     "body"
+    ],
+    "title": "NoteIn"
+   }
+  }
+ }
+}
