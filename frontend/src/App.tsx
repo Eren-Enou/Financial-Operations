@@ -6,12 +6,18 @@ import { Empty, Loaded, Page } from "./components/ui";
 import { today } from "./lib/format";
 import { useWorkspace, WorkspaceProvider } from "./lib/workspace";
 import { ActivityPage } from "./pages/Activity";
+import { ChangesPage } from "./pages/Changes";
 import { CustomerPage } from "./pages/Customer";
 import { DashboardPage } from "./pages/Dashboard";
 import { ExceptionPage, ExceptionsPage } from "./pages/Exceptions";
 import { ImportPage, ImportsPage } from "./pages/Imports";
 import { InvoicePage, SettlementPage } from "./pages/Records";
 import { ReceivablesPage } from "./pages/Receivables";
+import {
+  ReconciliationLinePage,
+  ReconciliationPage,
+  ReconciliationsPage,
+} from "./pages/Reconciliation";
 import { TaskPage, TasksPage } from "./pages/Tasks";
 
 export function App() {
@@ -50,9 +56,11 @@ function Shell() {
             Dashboard
           </NavLink>
           <NavLink to="/exceptions">Exceptions</NavLink>
+          <NavLink to="/changes">What changed</NavLink>
           <NavLink to="/tasks">Tasks</NavLink>
           <h2>Records</h2>
           <NavLink to="/receivables">Receivables</NavLink>
+          <NavLink to="/reconciliation">Reconciliation</NavLink>
           <NavLink to="/imports">Imports</NavLink>
           <NavLink to="/activity">Audit log</NavLink>
         </nav>
@@ -63,6 +71,10 @@ function Shell() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/exceptions" element={<ExceptionsPage />} />
           <Route path="/exceptions/:id" element={<ExceptionPage />} />
+          <Route path="/changes" element={<ChangesPage />} />
+          <Route path="/reconciliation" element={<ReconciliationsPage />} />
+          <Route path="/reconciliation/:id" element={<ReconciliationPage />} />
+          <Route path="/reconciliation/:id/lines/:lineId" element={<ReconciliationLinePage />} />
           <Route path="/tasks" element={<TasksPage />} />
           <Route path="/tasks/:id" element={<TaskPage />} />
           <Route path="/receivables" element={<Navigate to="/receivables/customers" replace />} />

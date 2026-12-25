@@ -8,14 +8,15 @@ import type {
   RecordType,
   SourceRow,
 } from "../api/types";
+import { CorrectionReview } from "../components/corrections";
 import { DataTable } from "../components/DataTable";
 import { Options } from "../components/forms";
 import { Badge, ErrorText, Field, Loaded, Page, Panel, recordPath } from "../components/ui";
 import { formatDateTime, label, plural } from "../lib/format";
 import { useApi, useSend } from "../lib/workspace";
 
-const DATE_FORMATS = ["YYYY-MM-DD", "MM/DD/YYYY", "DD/MM/YYYY"];
-const DATE_NAMES = {
+export const DATE_FORMATS = ["YYYY-MM-DD", "MM/DD/YYYY", "DD/MM/YYYY"];
+export const DATE_NAMES = {
   "YYYY-MM-DD": "2026-12-31",
   "MM/DD/YYYY": "12/31/2026 (month first)",
   "DD/MM/YYYY": "31/12/2026 (day first)",
@@ -60,7 +61,14 @@ export function ImportsPage() {
                     key: "accepted",
                     header: "Accepted",
                     numeric: true,
-                    render: (b) => `${b.accepted_rows} of ${b.total_rows}`,
+                    render: (b) => (
+                      <>
+                        {b.accepted_rows} of {b.total_rows}
+                        {b.corrected_rows > 0 && (
+                          <span className="cell-note">{b.corrected_rows} corrected</span>
+                        )}
+                      </>
+                    ),
                     sort: (b) => b.accepted_rows,
                   },
                   {
@@ -182,6 +190,9 @@ export function ImportPage() {
               {notice.message}
             </p>
           ))}
+          {batch.status !== "discarded" && batch.conflict_rows > 0 && (
+            <CorrectionReview batch={batch} />
+          )}
           {batch.status === "previewed" && <Mapping key={batch.date_format} batch={batch} />}
           <Rows batch={batch} />
         </Page>
@@ -205,6 +216,9 @@ function Decision(props: { batch: ImportBatch }) {
     ["Conflicts", batch.conflict_rows, "differ from stored records"],
     ["Rejected", batch.rejected_rows, "have errors"],
   ];
+  if (batch.corrected_rows > 0) {
+    counts.splice(2, 0, ["Corrected", batch.corrected_rows, "changed a stored record"]);
+  }
   return (
     <>
       <div className="stats">
@@ -223,8 +237,11 @@ function Decision(props: { batch: ImportBatch }) {
             {batch.is_duplicate
               ? "There is nothing to import."
               : batch.accepted_rows === 0
-                ? "No row of this file can be imported."
+                ? "This file has no new row to import."
                 : `This is a preview. Confirming imports ${plural(batch.accepted_rows, "row")} and leaves ${batch.total_rows - batch.accepted_rows} out.`}
+            {!batch.is_duplicate &&
+              batch.conflict_rows > 0 &&
+              " Rows that differ from stored records are left out, unless you accept them as corrections below."}
           </span>
           <span className="actions">
             <button
@@ -331,7 +348,7 @@ function Rows(props: { batch: ImportBatch }) {
           >
             <option value="">All rows</option>
             <option value="issues">Rows with errors or warnings</option>
-            <Options values={["accepted", "rejected", "conflict", "already_imported"]} />
+            <Options values={["accepted", "corrected", "conflict", "rejected", "already_imported"]} />
           </select>
         </Field>
       </div>

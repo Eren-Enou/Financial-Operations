@@ -11,6 +11,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details: unknown = null,
   ) {
     super(message);
   }
@@ -59,11 +60,13 @@ export async function request<T>(
     data = null;
   }
   if (!response.ok) {
-    const error = (data as { error?: { code: string; message: string } } | null)?.error;
+    const error = (data as { error?: { code: string; message: string; details?: unknown } } | null)
+      ?.error;
     throw new ApiError(
       response.status,
       error?.code ?? "server_error",
       error?.message ?? "The server had a problem and couldn't finish. Nothing was saved.",
+      error?.details ?? null,
     );
   }
   return data as T;

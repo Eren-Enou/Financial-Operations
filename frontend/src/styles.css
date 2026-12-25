@@ -145,6 +145,11 @@ textarea { resize: vertical; min-height: 64px; width: 100%; }
 .log { display: grid; gap: 10px; }
 .log li { display: grid; gap: 1px; padding-left: 12px; border-left: 2px solid var(--line-strong); }
 .log .muted { font-size: 12px; }
+.log .changes li { display: list-item; padding: 0; border: 0; }
+.changes strong { font-weight: 600; }
+.changes li, .plain-list li { overflow-wrap: anywhere; }
+details summary { cursor: pointer; color: var(--link); }
+details[open] summary { margin-bottom: 8px; }
 .prose { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
 
 /* Aging chart: one measure, one hue. The value sits at the end of its bar. */

@@ -768,8 +768,100 @@
      "Imports"
     ],
     "summary": "Commit Import",
-    "description": "Import the accepted rows, all or none, and run exception detection as of today.",
+    "description": "Import the new rows, all or none, and check the records as of today.\n\nRows that disagree with a stored record change nothing, unless the body names them as\naccepted corrections and gives a reason.",
     "operationId": "commit_import_api_imports__batch_id__commit_post",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/AcceptIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/imports/{batch_id}/corrections": {
+   "get": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "List Proposed Corrections",
+    "description": "The corrections that this file proposes to the records as they are now.",
+    "operationId": "list_proposed_corrections_api_imports__batch_id__corrections_get",
     "parameters": [
      {
       "name": "batch_id",
@@ -819,7 +911,179 @@
       "content": {
        "application/json": {
         "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ProposalOut"
+         },
+         "title": "Response List Proposed Corrections Api Imports  Batch Id  Corrections Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "Accept Corrections",
+    "description": "Accept corrections that were left alone when this file was imported.",
+    "operationId": "accept_corrections_api_imports__batch_id__corrections_post",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AcceptIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
          "$ref": "#/components/schemas/ImportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/imports/{batch_id}/corrections/preview": {
+   "post": {
+    "tags": [
+     "Imports"
+    ],
+    "summary": "Preview Corrections",
+    "description": "What the chosen corrections would do to balances as of today. Changes nothing.",
+    "operationId": "preview_corrections_api_imports__batch_id__corrections_preview_post",
+    "parameters": [
+     {
+      "name": "batch_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Batch Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CorrectionKeysIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CorrectionPreviewOut"
         }
        }
       }
@@ -1897,6 +2161,599 @@
     }
    }
   },
+  "/api/reconciliation/format": {
+   "get": {
+    "tags": [
+     "Reconciliation"
+    ],
+    "summary": "Report Format",
+    "description": "The columns of an aging report file.",
+    "operationId": "report_format_api_reconciliation_format_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportFormatOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reconciliation/reports": {
+   "get": {
+    "tags": [
+     "Reconciliation"
+    ],
+    "summary": "List Reports",
+    "operationId": "list_reports_api_reconciliation_reports_get",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ReportOut"
+         },
+         "title": "Response List Reports Api Reconciliation Reports Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Reconciliation"
+    ],
+    "summary": "Upload Report",
+    "description": "Upload a customer aging summary and compare it with the calculated balances.\n\nThe report is kept as evidence. It never becomes an accounting record.",
+    "operationId": "upload_report_api_reconciliation_reports_post",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_report_api_reconciliation_reports_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReconciliationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reconciliation/reports/{report_id}/rows": {
+   "get": {
+    "tags": [
+     "Reconciliation"
+    ],
+    "summary": "List Report Rows",
+    "description": "The report's rows, exactly as they were uploaded.",
+    "operationId": "list_report_rows_api_reconciliation_reports__report_id__rows_get",
+    "parameters": [
+     {
+      "name": "report_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Report Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 200,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ReportRowOut"
+         },
+         "title": "Response List Report Rows Api Reconciliation Reports  Report Id  Rows Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reconciliation/reports/{report_id}/comparisons": {
+   "post": {
+    "tags": [
+     "Reconciliation"
+    ],
+    "summary": "Compare Again",
+    "description": "Compare a report with the records as they are now. Earlier comparisons stay as they are.",
+    "operationId": "compare_again_api_reconciliation_reports__report_id__comparisons_post",
+    "parameters": [
+     {
+      "name": "report_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Report Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReconciliationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reconciliation/comparisons/{comparison_id}": {
+   "get": {
+    "tags": [
+     "Reconciliation"
+    ],
+    "summary": "Get Comparison",
+    "operationId": "get_comparison_api_reconciliation_comparisons__comparison_id__get",
+    "parameters": [
+     {
+      "name": "comparison_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Comparison Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReconciliationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reconciliation/comparisons/{comparison_id}/lines/{line_id}": {
+   "get": {
+    "tags": [
+     "Reconciliation"
+    ],
+    "summary": "Get Line",
+    "description": "One customer: both balances, the records behind them, and what might explain them.",
+    "operationId": "get_line_api_reconciliation_comparisons__comparison_id__lines__line_id__get",
+    "parameters": [
+     {
+      "name": "comparison_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Comparison Id"
+      }
+     },
+     {
+      "name": "line_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Line Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LineDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/records/{kind}/{record_id}/corrections": {
+   "get": {
+    "tags": [
+     "Records"
+    ],
+    "summary": "Record History",
+    "description": "Every accepted correction to one record, oldest first.",
+    "operationId": "record_history_api_records__kind___record_id__corrections_get",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "invoice",
+        "payment",
+        "credit"
+       ],
+       "type": "string",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "record_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Record Id"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CorrectionOut"
+         },
+         "title": "Response Record History Api Records  Kind   Record Id  Corrections Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/exceptions/rules": {
    "get": {
     "tags": [
@@ -2126,7 +2983,7 @@
      "Exceptions"
     ],
     "summary": "Run Detection",
-    "description": "Check every record against every rule, as of a reporting date.",
+    "description": "Check every record against every rule.\n\nOnly a check as of today updates the exceptions. For another date, the result is kept to\ncompare with.",
     "operationId": "run_detection_api_exceptions_run_post",
     "parameters": [
      {
@@ -2421,6 +3278,250 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ExceptionDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/checks": {
+   "get": {
+    "tags": [
+     "Changes"
+    ],
+    "summary": "List Checks",
+    "description": "The latest checks, newest first.",
+    "operationId": "list_checks_api_checks_get",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CheckOut"
+         },
+         "title": "Response List Checks Api Checks Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/changes": {
+   "get": {
+    "tags": [
+     "Changes"
+    ],
+    "summary": "Get Changes",
+    "description": "Compare two checks.\n\nLeft out, `start` is the check that the user last marked as reviewed, and `end` is the\nlatest check as of today.",
+    "operationId": "get_changes_api_changes_get",
+    "parameters": [
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Start"
+      }
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "End"
+      }
+     },
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChangesOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/review-checkpoints": {
+   "post": {
+    "tags": [
+     "Changes"
+    ],
+    "summary": "Add Checkpoint",
+    "description": "Mark the latest check as reviewed. The next comparison starts from it.",
+    "operationId": "add_checkpoint_api_review_checkpoints_post",
+    "parameters": [
+     {
+      "name": "x-dev-user-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Dev-User-Id"
+      }
+     },
+     {
+      "name": "x-organization-id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Organization-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CheckpointIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckpointOut"
         }
        }
       }
@@ -3673,6 +4774,48 @@
  },
  "components": {
   "schemas": {
+   "AcceptIn": {
+    "properties": {
+     "corrections": {
+      "items": {
+       "$ref": "#/components/schemas/AcceptedIn"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Corrections"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 3,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "corrections",
+     "reason"
+    ],
+    "title": "AcceptIn"
+   },
+   "AcceptedIn": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "digest": {
+      "type": "string",
+      "title": "Digest"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "digest"
+    ],
+    "title": "AcceptedIn"
+   },
    "AccountingActivityOut": {
     "properties": {
      "type": {
@@ -3723,6 +4866,15 @@
     ],
     "title": "AccountingActivityOut",
     "description": "An invoice, payment or credit, by its own date."
+   },
+   "AgedBy": {
+    "type": "string",
+    "enum": [
+     "due_date",
+     "invoice_date",
+     "unknown"
+    ],
+    "title": "AgedBy"
    },
    "AppliedLineOut": {
     "properties": {
@@ -3788,6 +4940,18 @@
       ],
       "title": "Effective On"
      },
+     "ended_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended On"
+     },
      "counted": {
       "type": "boolean",
       "title": "Counted"
@@ -3805,6 +4969,7 @@
      "amount",
      "applied_on",
      "effective_on",
+     "ended_on",
      "counted"
     ],
     "title": "AppliedLineOut",
@@ -3874,6 +5039,53 @@
     ],
     "title": "AuditEventOut"
    },
+   "BalanceOut": {
+    "properties": {
+     "outstanding": {
+      "type": "string",
+      "title": "Outstanding",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "overdue": {
+      "type": "string",
+      "title": "Overdue",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "unapplied": {
+      "type": "string",
+      "title": "Unapplied",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "over_applied": {
+      "type": "string",
+      "title": "Over Applied",
+      "description": "Exact decimal text in the stated currency."
+     },
+     "net": {
+      "type": "string",
+      "title": "Net",
+      "description": "Exact decimal text in the stated currency."
+     }
+    },
+    "type": "object",
+    "required": [
+     "outstanding",
+     "overdue",
+     "unapplied",
+     "over_applied",
+     "net"
+    ],
+    "title": "BalanceOut"
+   },
+   "Basis": {
+    "type": "string",
+    "enum": [
+     "open_invoices",
+     "net_of_unapplied"
+    ],
+    "title": "Basis",
+    "description": "What a customer's balance in the report means."
+   },
    "BatchStatus": {
     "type": "string",
     "enum": [
@@ -3905,6 +5117,59 @@
      "record_type"
     ],
     "title": "Body_upload_api_imports_post"
+   },
+   "Body_upload_report_api_reconciliation_reports_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of",
+      "description": "The report's own reporting date."
+     },
+     "currency": {
+      "type": "string",
+      "maxLength": 3,
+      "minLength": 3,
+      "title": "Currency"
+     },
+     "basis": {
+      "$ref": "#/components/schemas/Basis"
+     },
+     "aged_by": {
+      "$ref": "#/components/schemas/AgedBy",
+      "default": "unknown"
+     },
+     "date_format": {
+      "$ref": "#/components/schemas/DateFormat",
+      "default": "YYYY-MM-DD"
+     },
+     "mapping": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mapping",
+      "description": "JSON: field to column name."
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "as_of",
+     "currency",
+     "basis"
+    ],
+    "title": "Body_upload_report_api_reconciliation_reports_post"
    },
    "Bucket": {
     "type": "string",
@@ -3941,6 +5206,143 @@
     ],
     "title": "BucketOut"
    },
+   "BucketPairOut": {
+    "properties": {
+     "bucket": {
+      "$ref": "#/components/schemas/Bucket"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report"
+     },
+     "calculated": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calculated"
+     }
+    },
+    "type": "object",
+    "required": [
+     "bucket",
+     "report",
+     "calculated"
+    ],
+    "title": "BucketPairOut"
+   },
+   "Cause": {
+    "type": "string",
+    "enum": [
+     "records",
+     "date",
+     "both",
+     "unknown"
+    ],
+    "title": "Cause"
+   },
+   "ChangeKind": {
+    "type": "string",
+    "enum": [
+     "new",
+     "returned",
+     "continuing",
+     "no_longer_detected"
+    ],
+    "title": "ChangeKind"
+   },
+   "ChangeOut": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before"
+     },
+     "after": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "After"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "before",
+     "after"
+    ],
+    "title": "ChangeOut"
+   },
+   "ChangesOut": {
+    "properties": {
+     "checkpoint": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CheckpointOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "latest": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CheckOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "comparison": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ComparisonOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "checkpoint",
+     "latest",
+     "comparison"
+    ],
+    "title": "ChangesOut",
+    "description": "`comparison` is null until there are two checks to compare."
+   },
    "Channel": {
     "type": "string",
     "enum": [
@@ -3952,6 +5354,158 @@
     ],
     "title": "Channel"
    },
+   "CheckOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "is_live": {
+      "type": "boolean",
+      "title": "Is Live"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "checked_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked By"
+     },
+     "import_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Import Id"
+     },
+     "import_filename": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Import Filename"
+     },
+     "can_compare": {
+      "type": "boolean",
+      "title": "Can Compare"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "as_of",
+     "is_live",
+     "created_at",
+     "checked_by",
+     "import_id",
+     "import_filename",
+     "can_compare"
+    ],
+    "title": "CheckOut",
+    "description": "A stored check, which can be a starting point for a comparison."
+   },
+   "CheckpointIn": {
+    "properties": {
+     "run_id": {
+      "type": "integer",
+      "title": "Run Id"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 5000,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "run_id"
+    ],
+    "title": "CheckpointIn"
+   },
+   "CheckpointOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "run_id": {
+      "type": "integer",
+      "title": "Run Id"
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "run_id",
+     "as_of",
+     "reviewed_by",
+     "note",
+     "created_at"
+    ],
+    "title": "CheckpointOut"
+   },
    "Classification": {
     "type": "string",
     "enum": [
@@ -3959,6 +5513,207 @@
      "potential"
     ],
     "title": "Classification"
+   },
+   "ComparisonOut": {
+    "properties": {
+     "start": {
+      "$ref": "#/components/schemas/CheckOut"
+     },
+     "end": {
+      "$ref": "#/components/schemas/CheckOut"
+     },
+     "date_changed": {
+      "type": "boolean",
+      "title": "Date Changed"
+     },
+     "records_changed": {
+      "type": "boolean",
+      "title": "Records Changed"
+     },
+     "separable": {
+      "type": "boolean",
+      "title": "Separable"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ItemChangeOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "totals": {
+      "items": {
+       "$ref": "#/components/schemas/TotalChangeOut"
+      },
+      "type": "array",
+      "title": "Totals"
+     },
+     "imports": {
+      "items": {
+       "$ref": "#/components/schemas/ImportSinceOut"
+      },
+      "type": "array",
+      "title": "Imports"
+     },
+     "corrections": {
+      "items": {
+       "$ref": "#/components/schemas/CorrectionOut"
+      },
+      "type": "array",
+      "title": "Corrections"
+     },
+     "decisions": {
+      "items": {
+       "$ref": "#/components/schemas/DecisionOut"
+      },
+      "type": "array",
+      "title": "Decisions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "start",
+     "end",
+     "date_changed",
+     "records_changed",
+     "separable",
+     "items",
+     "totals",
+     "imports",
+     "corrections",
+     "decisions"
+    ],
+    "title": "ComparisonOut"
+   },
+   "CorrectionKeysIn": {
+    "properties": {
+     "keys": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Keys"
+     }
+    },
+    "type": "object",
+    "required": [
+     "keys"
+    ],
+    "title": "CorrectionKeysIn"
+   },
+   "CorrectionOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "record": {
+      "$ref": "#/components/schemas/RecordRef"
+     },
+     "from_version": {
+      "type": "integer",
+      "title": "From Version"
+     },
+     "to_version": {
+      "type": "integer",
+      "title": "To Version"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/ChangeOut"
+      },
+      "type": "array",
+      "title": "Changes"
+     },
+     "before": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Before"
+     },
+     "after": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "After"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "accepted_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accepted By"
+     },
+     "accepted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Accepted At"
+     },
+     "import_id": {
+      "type": "integer",
+      "title": "Import Id"
+     },
+     "previous_source_record_id": {
+      "type": "integer",
+      "title": "Previous Source Record Id"
+     },
+     "source_record_id": {
+      "type": "integer",
+      "title": "Source Record Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "record",
+     "from_version",
+     "to_version",
+     "changes",
+     "before",
+     "after",
+     "reason",
+     "accepted_by",
+     "accepted_at",
+     "import_id",
+     "previous_source_record_id",
+     "source_record_id"
+    ],
+    "title": "CorrectionOut",
+    "description": "An accepted correction: what changed, who accepted it, and both source rows."
+   },
+   "CorrectionPreviewOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "effects": {
+      "items": {
+       "$ref": "#/components/schemas/EffectOut"
+      },
+      "type": "array",
+      "title": "Effects"
+     },
+     "references_matched": {
+      "type": "integer",
+      "title": "References Matched"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "effects",
+     "references_matched"
+    ],
+    "title": "CorrectionPreviewOut"
    },
    "CorrespondenceIn": {
     "properties": {
@@ -4498,6 +6253,87 @@
     "title": "DateFormat",
     "description": "Chosen by the user, never guessed: 03/04/2026 is two different days."
    },
+   "DecisionOut": {
+    "properties": {
+     "exception_id": {
+      "type": "integer",
+      "title": "Exception Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "from_status": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExceptionStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "to_status": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExceptionStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Outcome"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "actor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actor"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "exception_id",
+     "title",
+     "from_status",
+     "to_status",
+     "outcome",
+     "note",
+     "actor",
+     "created_at"
+    ],
+    "title": "DecisionOut"
+   },
    "DetectionRunOut": {
     "properties": {
      "id": {
@@ -4508,6 +6344,10 @@
       "type": "string",
       "format": "date",
       "title": "As Of"
+     },
+     "is_live": {
+      "type": "boolean",
+      "title": "Is Live"
      },
      "new_count": {
       "type": "integer",
@@ -4531,6 +6371,7 @@
     "required": [
      "id",
      "as_of",
+     "is_live",
      "new_count",
      "continuing_count",
      "cleared_count",
@@ -4572,6 +6413,116 @@
      "inbound"
     ],
     "title": "Direction"
+   },
+   "EffectOut": {
+    "properties": {
+     "customer_id": {
+      "type": "integer",
+      "title": "Customer Id"
+     },
+     "customer_name": {
+      "type": "string",
+      "title": "Customer Name"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "before": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BalanceOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "after": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BalanceOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "customer_id",
+     "customer_name",
+     "currency",
+     "before",
+     "after"
+    ],
+    "title": "EffectOut"
+   },
+   "EvidenceRecordOut": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "dated_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Dated On"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "amount": {
+      "type": "string",
+      "title": "Amount",
+      "description": "Exact decimal text in the report's currency."
+     },
+     "open_amount": {
+      "type": "string",
+      "title": "Open Amount",
+      "description": "Exact decimal text in the report's currency."
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "corrected_since": {
+      "type": "boolean",
+      "title": "Corrected Since"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "id",
+     "label",
+     "dated_on",
+     "due_on",
+     "amount",
+     "open_amount",
+     "version",
+     "corrected_since"
+    ],
+    "title": "EvidenceRecordOut",
+    "description": "A record that the calculated balance was made of, as it was at that moment."
    },
    "ExceptionDetailOut": {
     "properties": {
@@ -4672,6 +6623,10 @@
       "type": "boolean",
       "title": "Is Current"
      },
+     "recurrences": {
+      "type": "integer",
+      "title": "Recurrences"
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -4722,6 +6677,7 @@
      "first_detected_on",
      "last_detected_on",
      "is_current",
+     "recurrences",
      "created_at",
      "updated_at",
      "records",
@@ -4910,6 +6866,10 @@
       "type": "boolean",
       "title": "Is Current"
      },
+     "recurrences": {
+      "type": "integer",
+      "title": "Recurrences"
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -4946,6 +6906,7 @@
      "first_detected_on",
      "last_detected_on",
      "is_current",
+     "recurrences",
      "created_at",
      "updated_at",
      "records"
@@ -4988,6 +6949,55 @@
     ],
     "title": "ExceptionsOut"
    },
+   "GroupOut": {
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/LineStatus"
+     },
+     "customers": {
+      "type": "integer",
+      "title": "Customers"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report"
+     },
+     "calculated": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calculated"
+     },
+     "difference": {
+      "type": "string",
+      "title": "Difference",
+      "description": "Exact decimal text in the report's currency."
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "customers",
+     "report",
+     "calculated",
+     "difference"
+    ],
+    "title": "GroupOut"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -5000,6 +7010,24 @@
     },
     "type": "object",
     "title": "HTTPValidationError"
+   },
+   "HintOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "text"
+    ],
+    "title": "HintOut"
    },
    "ImportOut": {
     "properties": {
@@ -5088,6 +7116,10 @@
       "type": "integer",
       "title": "Warning Rows"
      },
+     "corrected_rows": {
+      "type": "integer",
+      "title": "Corrected Rows"
+     },
      "created_by": {
       "anyOf": [
        {
@@ -5148,6 +7180,7 @@
      "conflict_rows",
      "already_imported_rows",
      "warning_rows",
+     "corrected_rows",
      "created_by",
      "created_at",
      "committed_by",
@@ -5175,6 +7208,57 @@
      "rows"
     ],
     "title": "ImportRowsOut"
+   },
+   "ImportSinceOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "record_type": {
+      "type": "string",
+      "title": "Record Type"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "added_rows": {
+      "type": "integer",
+      "title": "Added Rows"
+     },
+     "corrected_rows": {
+      "type": "integer",
+      "title": "Corrected Rows"
+     },
+     "conflict_rows": {
+      "type": "integer",
+      "title": "Conflict Rows"
+     },
+     "committed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Committed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "record_type",
+     "filename",
+     "added_rows",
+     "corrected_rows",
+     "conflict_rows",
+     "committed_at"
+    ],
+    "title": "ImportSinceOut"
    },
    "InvoiceDetailOut": {
     "properties": {
@@ -5237,6 +7321,22 @@
       "type": "integer",
       "title": "Source Record Id"
      },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "reversed_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reversed On"
+     },
      "lines": {
       "items": {
        "$ref": "#/components/schemas/AppliedLineOut"
@@ -5263,6 +7363,8 @@
      "due_on",
      "memo",
      "source_record_id",
+     "version",
+     "reversed_on",
      "lines",
      "exception_ids"
     ],
@@ -5447,6 +7549,510 @@
      "severity"
     ],
     "title": "IssueOut"
+   },
+   "ItemChangeOut": {
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/ChangeKind"
+     },
+     "cause": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Cause"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "exception_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exception Id"
+     },
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     },
+     "rule_name": {
+      "type": "string",
+      "title": "Rule Name"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Id"
+     },
+     "customer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Name"
+     },
+     "currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currency"
+     },
+     "amount_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount Before"
+     },
+     "amount_after": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount After"
+     },
+     "amount_change": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount Change"
+     },
+     "severity_before": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/app__modules__exceptions__rules__Severity"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "severity_after": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/app__modules__exceptions__rules__Severity"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "severity_raised": {
+      "type": "boolean",
+      "title": "Severity Raised"
+     },
+     "severity_lowered": {
+      "type": "boolean",
+      "title": "Severity Lowered"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExceptionStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Outcome"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "was_reopened": {
+      "type": "boolean",
+      "title": "Was Reopened"
+     },
+     "recurrences": {
+      "type": "integer",
+      "title": "Recurrences"
+     },
+     "records": {
+      "items": {
+       "$ref": "#/components/schemas/RecordRef"
+      },
+      "type": "array",
+      "title": "Records"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "cause",
+     "exception_id",
+     "rule_id",
+     "rule_name",
+     "title",
+     "customer_id",
+     "customer_name",
+     "currency",
+     "amount_before",
+     "amount_after",
+     "amount_change",
+     "severity_before",
+     "severity_after",
+     "severity_raised",
+     "severity_lowered",
+     "status",
+     "outcome",
+     "was_reopened",
+     "recurrences",
+     "records"
+    ],
+    "title": "ItemChangeOut"
+   },
+   "LineDetailOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/LineStatus"
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Id"
+     },
+     "customer_code": {
+      "type": "string",
+      "title": "Customer Code"
+     },
+     "customer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Name"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report"
+     },
+     "calculated": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calculated"
+     },
+     "difference": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Difference"
+     },
+     "report_row_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Row Id"
+     },
+     "hint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hint"
+     },
+     "reconciliation_id": {
+      "type": "integer",
+      "title": "Reconciliation Id"
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "basis": {
+      "$ref": "#/components/schemas/Basis"
+     },
+     "hints": {
+      "items": {
+       "$ref": "#/components/schemas/HintOut"
+      },
+      "type": "array",
+      "title": "Hints"
+     },
+     "parts": {
+      "additionalProperties": {
+       "type": "string",
+       "description": "Exact decimal text in the report's currency."
+      },
+      "type": "object",
+      "title": "Parts"
+     },
+     "records": {
+      "items": {
+       "$ref": "#/components/schemas/EvidenceRecordOut"
+      },
+      "type": "array",
+      "title": "Records"
+     },
+     "buckets": {
+      "items": {
+       "$ref": "#/components/schemas/BucketPairOut"
+      },
+      "type": "array",
+      "title": "Buckets"
+     },
+     "buckets_comparable": {
+      "type": "boolean",
+      "title": "Buckets Comparable"
+     },
+     "report_rows": {
+      "items": {
+       "$ref": "#/components/schemas/ReportRowOut"
+      },
+      "type": "array",
+      "title": "Report Rows"
+     },
+     "calculated_now": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calculated Now"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "customer_id",
+     "customer_code",
+     "customer_name",
+     "report",
+     "calculated",
+     "difference",
+     "report_row_id",
+     "hint",
+     "reconciliation_id",
+     "as_of",
+     "currency",
+     "basis",
+     "hints",
+     "parts",
+     "records",
+     "buckets",
+     "buckets_comparable",
+     "report_rows",
+     "calculated_now"
+    ],
+    "title": "LineDetailOut"
+   },
+   "LineOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "status": {
+      "$ref": "#/components/schemas/LineStatus"
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Id"
+     },
+     "customer_code": {
+      "type": "string",
+      "title": "Customer Code"
+     },
+     "customer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Name"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report"
+     },
+     "calculated": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calculated"
+     },
+     "difference": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Difference"
+     },
+     "report_row_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Row Id"
+     },
+     "hint": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hint"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "customer_id",
+     "customer_code",
+     "customer_name",
+     "report",
+     "calculated",
+     "difference",
+     "report_row_id",
+     "hint"
+    ],
+    "title": "LineOut"
+   },
+   "LineStatus": {
+    "type": "string",
+    "enum": [
+     "matched",
+     "different",
+     "not_in_report",
+     "no_records",
+     "unknown_customer",
+     "duplicate_in_report",
+     "unreadable_in_report"
+    ],
+    "title": "LineStatus"
    },
    "LinkedTaskOut": {
     "properties": {
@@ -5751,6 +8357,239 @@
     ],
     "title": "PromiseStatusIn"
    },
+   "ProposalOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "digest": {
+      "type": "string",
+      "title": "Digest"
+     },
+     "record": {
+      "$ref": "#/components/schemas/RecordRef"
+     },
+     "customer_name": {
+      "type": "string",
+      "title": "Customer Name"
+     },
+     "from_version": {
+      "type": "integer",
+      "title": "From Version"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/ChangeOut"
+      },
+      "type": "array",
+      "title": "Changes"
+     },
+     "cautions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Cautions"
+     },
+     "row_numbers": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Row Numbers"
+     },
+     "affects_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Affects From"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "digest",
+     "record",
+     "customer_name",
+     "from_version",
+     "changes",
+     "cautions",
+     "row_numbers",
+     "affects_from"
+    ],
+    "title": "ProposalOut",
+    "description": "A stored record that the file states differently, and how."
+   },
+   "ReconciliationOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "report_total": {
+      "type": "string",
+      "title": "Report Total",
+      "description": "Exact decimal text in the report's currency."
+     },
+     "calculated_total": {
+      "type": "string",
+      "title": "Calculated Total",
+      "description": "Exact decimal text in the report's currency."
+     },
+     "difference": {
+      "type": "string",
+      "title": "Difference",
+      "description": "Exact decimal text in the report's currency."
+     },
+     "matched": {
+      "type": "integer",
+      "title": "Matched"
+     },
+     "to_review": {
+      "type": "integer",
+      "title": "To Review"
+     },
+     "is_complete": {
+      "type": "boolean",
+      "title": "Is Complete"
+     },
+     "records_changed_since": {
+      "type": "boolean",
+      "title": "Records Changed Since"
+     },
+     "report": {
+      "$ref": "#/components/schemas/ReportOut"
+     },
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/GroupOut"
+      },
+      "type": "array",
+      "title": "Groups"
+     },
+     "zero_not_listed": {
+      "type": "integer",
+      "title": "Zero Not Listed"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/LineOut"
+      },
+      "type": "array",
+      "title": "Lines"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "created_at",
+     "created_by",
+     "report_total",
+     "calculated_total",
+     "difference",
+     "matched",
+     "to_review",
+     "is_complete",
+     "records_changed_since",
+     "report",
+     "groups",
+     "zero_not_listed",
+     "lines"
+    ],
+    "title": "ReconciliationOut"
+   },
+   "ReconciliationSummaryOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "report_total": {
+      "type": "string",
+      "title": "Report Total",
+      "description": "Exact decimal text in the report's currency."
+     },
+     "calculated_total": {
+      "type": "string",
+      "title": "Calculated Total",
+      "description": "Exact decimal text in the report's currency."
+     },
+     "difference": {
+      "type": "string",
+      "title": "Difference",
+      "description": "Exact decimal text in the report's currency."
+     },
+     "matched": {
+      "type": "integer",
+      "title": "Matched"
+     },
+     "to_review": {
+      "type": "integer",
+      "title": "To Review"
+     },
+     "is_complete": {
+      "type": "boolean",
+      "title": "Is Complete"
+     },
+     "records_changed_since": {
+      "type": "boolean",
+      "title": "Records Changed Since"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "created_at",
+     "created_by",
+     "report_total",
+     "calculated_total",
+     "difference",
+     "matched",
+     "to_review",
+     "is_complete",
+     "records_changed_since"
+    ],
+    "title": "ReconciliationSummaryOut"
+   },
    "RecordRef": {
     "properties": {
      "type": {
@@ -5785,6 +8624,194 @@
     ],
     "title": "RecordType"
    },
+   "ReportFormatOut": {
+    "properties": {
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/TemplateColumnOut"
+      },
+      "type": "array",
+      "title": "Columns"
+     }
+    },
+    "type": "object",
+    "required": [
+     "columns"
+    ],
+    "title": "ReportFormatOut"
+   },
+   "ReportOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "file_sha256": {
+      "type": "string",
+      "title": "File Sha256"
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "basis": {
+      "$ref": "#/components/schemas/Basis"
+     },
+     "aged_by": {
+      "$ref": "#/components/schemas/AgedBy"
+     },
+     "stated_total": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stated Total"
+     },
+     "notices": {
+      "items": {
+       "$ref": "#/components/schemas/IssueOut"
+      },
+      "type": "array",
+      "title": "Notices"
+     },
+     "total_rows": {
+      "type": "integer",
+      "title": "Total Rows"
+     },
+     "rows_without_customer": {
+      "type": "integer",
+      "title": "Rows Without Customer"
+     },
+     "created_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "comparisons": {
+      "items": {
+       "$ref": "#/components/schemas/ReconciliationSummaryOut"
+      },
+      "type": "array",
+      "title": "Comparisons"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "filename",
+     "file_sha256",
+     "as_of",
+     "currency",
+     "basis",
+     "aged_by",
+     "stated_total",
+     "notices",
+     "total_rows",
+     "rows_without_customer",
+     "created_by",
+     "created_at",
+     "comparisons"
+    ],
+    "title": "ReportOut"
+   },
+   "ReportRowOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "row_number": {
+      "type": "integer",
+      "title": "Row Number"
+     },
+     "raw": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Raw"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ReportRowStatus"
+     },
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/IssueOut"
+      },
+      "type": "array",
+      "title": "Issues"
+     },
+     "customer_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Code"
+     },
+     "balance": {
+      "anyOf": [
+       {
+        "type": "string",
+        "description": "Exact decimal text in the report's currency."
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Balance"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "row_number",
+     "raw",
+     "status",
+     "issues",
+     "customer_code",
+     "balance"
+    ],
+    "title": "ReportRowOut"
+   },
+   "ReportRowStatus": {
+    "type": "string",
+    "enum": [
+     "usable",
+     "duplicate",
+     "rejected",
+     "report_total"
+    ],
+    "title": "ReportRowStatus"
+   },
    "ResolveIn": {
     "properties": {
      "resolution": {
@@ -5806,7 +8833,8 @@
      "accepted",
      "rejected",
      "conflict",
-     "already_imported"
+     "already_imported",
+     "corrected"
     ],
     "title": "RowStatus"
    },
@@ -5957,6 +8985,22 @@
       "type": "integer",
       "title": "Source Record Id"
      },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "reversed_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reversed On"
+     },
      "lines": {
       "items": {
        "$ref": "#/components/schemas/AppliedLineOut"
@@ -5984,6 +9028,8 @@
      "method",
      "note",
      "source_record_id",
+     "version",
+     "reversed_on",
      "lines",
      "exception_ids"
     ],
@@ -6982,6 +10028,63 @@
      "columns"
     ],
     "title": "TemplateOut"
+   },
+   "TotalChangeOut": {
+    "properties": {
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "before": {
+      "type": "string",
+      "title": "Before"
+     },
+     "after": {
+      "type": "string",
+      "title": "After"
+     },
+     "change": {
+      "type": "string",
+      "title": "Change"
+     },
+     "due_to_records": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due To Records"
+     },
+     "due_to_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due To Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "currency",
+     "name",
+     "before",
+     "after",
+     "change",
+     "due_to_records",
+     "due_to_date"
+    ],
+    "title": "TotalChangeOut"
    },
    "TotalsOut": {
     "properties": {

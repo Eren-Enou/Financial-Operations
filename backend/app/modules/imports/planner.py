@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 from app.modules.identity.models import Organization
 from app.modules.imports.cells import RowReader, raw_row
 from app.modules.imports.corrections import (
+    UNDECIDED,
     Change,
     Line,
     NewLine,
@@ -210,8 +211,7 @@ def _conflict(what: str, changes: list[Change], blocked: str | None = None) -> I
     )
     return Issue(
         "conflicts_with_existing" if blocked is None else "conflict_not_correctable",
-        f"{what} was imported before with different values: {listed}. "
-        + (blocked or "Nothing changes unless you accept this correction."),
+        f"{what} was imported before with different values: {listed}. " + (blocked or UNDECIDED),
     )
 
 

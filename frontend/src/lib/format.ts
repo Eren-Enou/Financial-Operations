@@ -32,6 +32,12 @@ export function formatMoney(amount: string, currency: string): string {
   return `${negative ? "-" : ""}${symbol}${grouped}${fraction ? `.${fraction}` : ""}`;
 }
 
+/** The same, with a plus sign, for a change. Zero has no sign. */
+export function formatChange(amount: string, currency: string): string {
+  const text = formatMoney(amount, currency);
+  return text.startsWith("-") || isZero(amount) ? text : `+${text}`;
+}
+
 const SCALE = 6;
 
 function scaled(amount: string): bigint {
@@ -92,6 +98,21 @@ const LABELS: Record<string, string> = {
   invoice_of_other_customer: "Another customer's invoice",
   ambiguous_invoice_number: "Several invoices have this number",
   currency_mismatch: "Invoice in another currency",
+  corrected: "Corrected",
+  matched: "Matches",
+  different: "Differs",
+  not_in_report: "Not in the report",
+  no_records: "No open records here",
+  unknown_customer: "Unknown customer",
+  duplicate_in_report: "Several rows in the report",
+  unreadable_in_report: "Figure can't be read",
+  report_total: "Total row",
+  open_invoices: "Open invoices only",
+  net_of_unapplied: "Net of unapplied payments and credits",
+  due_date: "Due date",
+  invoice_date: "Invoice date",
+  net: "Net receivable",
+  over_allocated: "Applied beyond the payment",
 };
 
 /** Turns an API value such as "partially_paid" into "Partially paid". */

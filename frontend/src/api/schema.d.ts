@@ -221,9 +221,56 @@ export interface paths {
         put?: never;
         /**
          * Commit Import
-         * @description Import the accepted rows, all or none, and run exception detection as of today.
+         * @description Import the new rows, all or none, and check the records as of today.
+         *
+         *     Rows that disagree with a stored record change nothing, unless the body names them as
+         *     accepted corrections and gives a reason.
          */
         post: operations["commit_import_api_imports__batch_id__commit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{batch_id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Proposed Corrections
+         * @description The corrections that this file proposes to the records as they are now.
+         */
+        get: operations["list_proposed_corrections_api_imports__batch_id__corrections_get"];
+        put?: never;
+        /**
+         * Accept Corrections
+         * @description Accept corrections that were left alone when this file was imported.
+         */
+        post: operations["accept_corrections_api_imports__batch_id__corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{batch_id}/corrections/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Corrections
+         * @description What the chosen corrections would do to balances as of today. Changes nothing.
+         */
+        post: operations["preview_corrections_api_imports__batch_id__corrections_preview_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -401,6 +448,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reconciliation/format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report Format
+         * @description The columns of an aging report file.
+         */
+        get: operations["report_format_api_reconciliation_format_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reconciliation/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_reconciliation_reports_get"];
+        put?: never;
+        /**
+         * Upload Report
+         * @description Upload a customer aging summary and compare it with the calculated balances.
+         *
+         *     The report is kept as evidence. It never becomes an accounting record.
+         */
+        post: operations["upload_report_api_reconciliation_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reconciliation/reports/{report_id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Report Rows
+         * @description The report's rows, exactly as they were uploaded.
+         */
+        get: operations["list_report_rows_api_reconciliation_reports__report_id__rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reconciliation/reports/{report_id}/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Again
+         * @description Compare a report with the records as they are now. Earlier comparisons stay as they are.
+         */
+        post: operations["compare_again_api_reconciliation_reports__report_id__comparisons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reconciliation/comparisons/{comparison_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Comparison */
+        get: operations["get_comparison_api_reconciliation_comparisons__comparison_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reconciliation/comparisons/{comparison_id}/lines/{line_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Line
+         * @description One customer: both balances, the records behind them, and what might explain them.
+         */
+        get: operations["get_line_api_reconciliation_comparisons__comparison_id__lines__line_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/records/{kind}/{record_id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Record History
+         * @description Every accepted correction to one record, oldest first.
+         */
+        get: operations["record_history_api_records__kind___record_id__corrections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exceptions/rules": {
         parameters: {
             query?: never;
@@ -452,7 +639,10 @@ export interface paths {
         put?: never;
         /**
          * Run Detection
-         * @description Check every record against every rule, as of a reporting date.
+         * @description Check every record against every rule.
+         *
+         *     Only a check as of today updates the exceptions. For another date, the result is kept to
+         *     compare with.
          */
         post: operations["run_detection_api_exceptions_run_post"];
         delete?: never;
@@ -506,6 +696,69 @@ export interface paths {
         put?: never;
         /** Add Note */
         post: operations["add_note_api_exceptions__exception_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Checks
+         * @description The latest checks, newest first.
+         */
+        get: operations["list_checks_api_checks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Changes
+         * @description Compare two checks.
+         *
+         *     Left out, `start` is the check that the user last marked as reviewed, and `end` is the
+         *     latest check as of today.
+         */
+        get: operations["get_changes_api_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/review-checkpoints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Checkpoint
+         * @description Mark the latest check as reviewed. The next comparison starts from it.
+         */
+        post: operations["add_checkpoint_api_review_checkpoints_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -705,6 +958,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptIn */
+        AcceptIn: {
+            /** Corrections */
+            corrections: components["schemas"]["AcceptedIn"][];
+            /** Reason */
+            reason: string;
+        };
+        /** AcceptedIn */
+        AcceptedIn: {
+            /** Key */
+            key: string;
+            /** Digest */
+            digest: string;
+        };
         /**
          * AccountingActivityOut
          * @description An invoice, payment or credit, by its own date.
@@ -734,6 +1001,11 @@ export interface components {
             currency: string;
         };
         /**
+         * AgedBy
+         * @enum {string}
+         */
+        AgedBy: "due_date" | "invoice_date" | "unknown";
+        /**
          * AppliedLineOut
          * @description One allocation, and whether it counts on the reporting date.
          */
@@ -762,6 +1034,8 @@ export interface components {
             applied_on: string;
             /** Effective On */
             effective_on: string | null;
+            /** Ended On */
+            ended_on: string | null;
             /** Counted */
             counted: boolean;
         };
@@ -789,6 +1063,40 @@ export interface components {
              */
             created_at: string;
         };
+        /** BalanceOut */
+        BalanceOut: {
+            /**
+             * Outstanding
+             * @description Exact decimal text in the stated currency.
+             */
+            outstanding: string;
+            /**
+             * Overdue
+             * @description Exact decimal text in the stated currency.
+             */
+            overdue: string;
+            /**
+             * Unapplied
+             * @description Exact decimal text in the stated currency.
+             */
+            unapplied: string;
+            /**
+             * Over Applied
+             * @description Exact decimal text in the stated currency.
+             */
+            over_applied: string;
+            /**
+             * Net
+             * @description Exact decimal text in the stated currency.
+             */
+            net: string;
+        };
+        /**
+         * Basis
+         * @description What a customer's balance in the report means.
+         * @enum {string}
+         */
+        Basis: "open_invoices" | "net_of_unapplied";
         /**
          * BatchStatus
          * @enum {string}
@@ -804,6 +1112,32 @@ export interface components {
             record_type: components["schemas"]["RecordType"];
             /** @default YYYY-MM-DD */
             date_format: components["schemas"]["DateFormat"];
+        };
+        /** Body_upload_report_api_reconciliation_reports_post */
+        Body_upload_report_api_reconciliation_reports_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * As Of
+             * Format: date
+             * @description The report's own reporting date.
+             */
+            as_of: string;
+            /** Currency */
+            currency: string;
+            basis: components["schemas"]["Basis"];
+            /** @default unknown */
+            aged_by: components["schemas"]["AgedBy"];
+            /** @default YYYY-MM-DD */
+            date_format: components["schemas"]["DateFormat"];
+            /**
+             * Mapping
+             * @description JSON: field to column name.
+             */
+            mapping?: string | null;
         };
         /**
          * Bucket
@@ -821,16 +1155,184 @@ export interface components {
             /** Invoices */
             invoices: number;
         };
+        /** BucketPairOut */
+        BucketPairOut: {
+            bucket: components["schemas"]["Bucket"];
+            /** Report */
+            report: string | null;
+            /** Calculated */
+            calculated: string | null;
+        };
+        /**
+         * Cause
+         * @enum {string}
+         */
+        Cause: "records" | "date" | "both" | "unknown";
+        /**
+         * ChangeKind
+         * @enum {string}
+         */
+        ChangeKind: "new" | "returned" | "continuing" | "no_longer_detected";
+        /** ChangeOut */
+        ChangeOut: {
+            /** Label */
+            label: string;
+            /** Before */
+            before: string | null;
+            /** After */
+            after: string | null;
+        };
+        /**
+         * ChangesOut
+         * @description `comparison` is null until there are two checks to compare.
+         */
+        ChangesOut: {
+            checkpoint: components["schemas"]["CheckpointOut"] | null;
+            latest: components["schemas"]["CheckOut"] | null;
+            comparison: components["schemas"]["ComparisonOut"] | null;
+        };
         /**
          * Channel
          * @enum {string}
          */
         Channel: "email" | "phone" | "letter" | "meeting" | "other";
         /**
+         * CheckOut
+         * @description A stored check, which can be a starting point for a comparison.
+         */
+        CheckOut: {
+            /** Id */
+            id: number;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Is Live */
+            is_live: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Checked By */
+            checked_by: string | null;
+            /** Import Id */
+            import_id: number | null;
+            /** Import Filename */
+            import_filename: string | null;
+            /** Can Compare */
+            can_compare: boolean;
+        };
+        /** CheckpointIn */
+        CheckpointIn: {
+            /** Run Id */
+            run_id: number;
+            /** Note */
+            note?: string | null;
+        };
+        /** CheckpointOut */
+        CheckpointOut: {
+            /** Id */
+            id: number;
+            /** Run Id */
+            run_id: number;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
          * Classification
          * @enum {string}
          */
         Classification: "confirmed" | "potential";
+        /** ComparisonOut */
+        ComparisonOut: {
+            start: components["schemas"]["CheckOut"];
+            end: components["schemas"]["CheckOut"];
+            /** Date Changed */
+            date_changed: boolean;
+            /** Records Changed */
+            records_changed: boolean;
+            /** Separable */
+            separable: boolean;
+            /** Items */
+            items: components["schemas"]["ItemChangeOut"][];
+            /** Totals */
+            totals: components["schemas"]["TotalChangeOut"][];
+            /** Imports */
+            imports: components["schemas"]["ImportSinceOut"][];
+            /** Corrections */
+            corrections: components["schemas"]["CorrectionOut"][];
+            /** Decisions */
+            decisions: components["schemas"]["DecisionOut"][];
+        };
+        /** CorrectionKeysIn */
+        CorrectionKeysIn: {
+            /** Keys */
+            keys: string[];
+        };
+        /**
+         * CorrectionOut
+         * @description An accepted correction: what changed, who accepted it, and both source rows.
+         */
+        CorrectionOut: {
+            /** Id */
+            id: number;
+            record: components["schemas"]["RecordRef"];
+            /** From Version */
+            from_version: number;
+            /** To Version */
+            to_version: number;
+            /** Changes */
+            changes: components["schemas"]["ChangeOut"][];
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            };
+            /** After */
+            after: {
+                [key: string]: unknown;
+            };
+            /** Reason */
+            reason: string;
+            /** Accepted By */
+            accepted_by: string | null;
+            /**
+             * Accepted At
+             * Format: date-time
+             */
+            accepted_at: string;
+            /** Import Id */
+            import_id: number;
+            /** Previous Source Record Id */
+            previous_source_record_id: number;
+            /** Source Record Id */
+            source_record_id: number;
+        };
+        /** CorrectionPreviewOut */
+        CorrectionPreviewOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Effects */
+            effects: components["schemas"]["EffectOut"][];
+            /** References Matched */
+            references_matched: number;
+        };
         /** CorrespondenceIn */
         CorrespondenceIn: {
             /** Customer Id */
@@ -994,6 +1496,25 @@ export interface components {
          * @enum {string}
          */
         DateFormat: "YYYY-MM-DD" | "MM/DD/YYYY" | "DD/MM/YYYY";
+        /** DecisionOut */
+        DecisionOut: {
+            /** Exception Id */
+            exception_id: number;
+            /** Title */
+            title: string;
+            from_status: components["schemas"]["ExceptionStatus"] | null;
+            to_status: components["schemas"]["ExceptionStatus"] | null;
+            outcome: components["schemas"]["Outcome"] | null;
+            /** Note */
+            note: string | null;
+            /** Actor */
+            actor: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** DetectionRunOut */
         DetectionRunOut: {
             /** Id */
@@ -1003,6 +1524,8 @@ export interface components {
              * Format: date
              */
             as_of: string;
+            /** Is Live */
+            is_live: boolean;
             /** New Count */
             new_count: number;
             /** Continuing Count */
@@ -1030,6 +1553,50 @@ export interface components {
          * @enum {string}
          */
         Direction: "outbound" | "inbound";
+        /** EffectOut */
+        EffectOut: {
+            /** Customer Id */
+            customer_id: number;
+            /** Customer Name */
+            customer_name: string;
+            /** Currency */
+            currency: string;
+            before: components["schemas"]["BalanceOut"] | null;
+            after: components["schemas"]["BalanceOut"] | null;
+        };
+        /**
+         * EvidenceRecordOut
+         * @description A record that the calculated balance was made of, as it was at that moment.
+         */
+        EvidenceRecordOut: {
+            /** Type */
+            type: string;
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /**
+             * Dated On
+             * Format: date
+             */
+            dated_on: string;
+            /** Due On */
+            due_on: string | null;
+            /**
+             * Amount
+             * @description Exact decimal text in the report's currency.
+             */
+            amount: string;
+            /**
+             * Open Amount
+             * @description Exact decimal text in the report's currency.
+             */
+            open_amount: string;
+            /** Version */
+            version: number;
+            /** Corrected Since */
+            corrected_since: boolean;
+        };
         /** ExceptionDetailOut */
         ExceptionDetailOut: {
             /** Id */
@@ -1066,6 +1633,8 @@ export interface components {
             last_detected_on: string;
             /** Is Current */
             is_current: boolean;
+            /** Recurrences */
+            recurrences: number;
             /**
              * Created At
              * Format: date-time
@@ -1138,6 +1707,8 @@ export interface components {
             last_detected_on: string;
             /** Is Current */
             is_current: boolean;
+            /** Recurrences */
+            recurrences: number;
             /**
              * Created At
              * Format: date-time
@@ -1162,10 +1733,32 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["ExceptionOut"][];
         };
+        /** GroupOut */
+        GroupOut: {
+            status: components["schemas"]["LineStatus"];
+            /** Customers */
+            customers: number;
+            /** Report */
+            report: string | null;
+            /** Calculated */
+            calculated: string | null;
+            /**
+             * Difference
+             * @description Exact decimal text in the report's currency.
+             */
+            difference: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HintOut */
+        HintOut: {
+            /** Code */
+            code: string;
+            /** Text */
+            text: string;
         };
         /** ImportOut */
         ImportOut: {
@@ -1204,6 +1797,8 @@ export interface components {
             already_imported_rows: number;
             /** Warning Rows */
             warning_rows: number;
+            /** Corrected Rows */
+            corrected_rows: number;
             /** Created By */
             created_by: string | null;
             /**
@@ -1222,6 +1817,23 @@ export interface components {
             total: number;
             /** Rows */
             rows: components["schemas"]["SourceRecordOut"][];
+        };
+        /** ImportSinceOut */
+        ImportSinceOut: {
+            /** Id */
+            id: number;
+            /** Record Type */
+            record_type: string;
+            /** Filename */
+            filename: string;
+            /** Added Rows */
+            added_rows: number;
+            /** Corrected Rows */
+            corrected_rows: number;
+            /** Conflict Rows */
+            conflict_rows: number;
+            /** Committed At */
+            committed_at: string | null;
         };
         /** InvoiceDetailOut */
         InvoiceDetailOut: {
@@ -1248,6 +1860,10 @@ export interface components {
             memo: string | null;
             /** Source Record Id */
             source_record_id: number;
+            /** Version */
+            version: number;
+            /** Reversed On */
+            reversed_on: string | null;
             /** Lines */
             lines: components["schemas"]["AppliedLineOut"][];
             /** Exception Ids */
@@ -1331,6 +1947,120 @@ export interface components {
             /** Field */
             field?: string | null;
         };
+        /** ItemChangeOut */
+        ItemChangeOut: {
+            kind: components["schemas"]["ChangeKind"];
+            cause: components["schemas"]["Cause"] | null;
+            /** Exception Id */
+            exception_id: number | null;
+            /** Rule Id */
+            rule_id: string;
+            /** Rule Name */
+            rule_name: string;
+            /** Title */
+            title: string;
+            /** Customer Id */
+            customer_id: number | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Amount Before */
+            amount_before: string | null;
+            /** Amount After */
+            amount_after: string | null;
+            /** Amount Change */
+            amount_change: string | null;
+            severity_before: components["schemas"]["app__modules__exceptions__rules__Severity"] | null;
+            severity_after: components["schemas"]["app__modules__exceptions__rules__Severity"] | null;
+            /** Severity Raised */
+            severity_raised: boolean;
+            /** Severity Lowered */
+            severity_lowered: boolean;
+            status: components["schemas"]["ExceptionStatus"] | null;
+            outcome: components["schemas"]["Outcome"] | null;
+            /** Was Reopened */
+            was_reopened: boolean;
+            /** Recurrences */
+            recurrences: number;
+            /** Records */
+            records: components["schemas"]["RecordRef"][];
+        };
+        /** LineDetailOut */
+        LineDetailOut: {
+            /** Id */
+            id: number;
+            status: components["schemas"]["LineStatus"];
+            /** Customer Id */
+            customer_id: number | null;
+            /** Customer Code */
+            customer_code: string;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Report */
+            report: string | null;
+            /** Calculated */
+            calculated: string | null;
+            /** Difference */
+            difference: string | null;
+            /** Report Row Id */
+            report_row_id: number | null;
+            /** Hint */
+            hint: string | null;
+            /** Reconciliation Id */
+            reconciliation_id: number;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Currency */
+            currency: string;
+            basis: components["schemas"]["Basis"];
+            /** Hints */
+            hints: components["schemas"]["HintOut"][];
+            /** Parts */
+            parts: {
+                [key: string]: string;
+            };
+            /** Records */
+            records: components["schemas"]["EvidenceRecordOut"][];
+            /** Buckets */
+            buckets: components["schemas"]["BucketPairOut"][];
+            /** Buckets Comparable */
+            buckets_comparable: boolean;
+            /** Report Rows */
+            report_rows: components["schemas"]["ReportRowOut"][];
+            /** Calculated Now */
+            calculated_now: string | null;
+        };
+        /** LineOut */
+        LineOut: {
+            /** Id */
+            id: number;
+            status: components["schemas"]["LineStatus"];
+            /** Customer Id */
+            customer_id: number | null;
+            /** Customer Code */
+            customer_code: string;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Report */
+            report: string | null;
+            /** Calculated */
+            calculated: string | null;
+            /** Difference */
+            difference: string | null;
+            /** Report Row Id */
+            report_row_id: number | null;
+            /** Hint */
+            hint: string | null;
+        };
+        /**
+         * LineStatus
+         * @enum {string}
+         */
+        LineStatus: "matched" | "different" | "not_in_report" | "no_records" | "unknown_customer" | "duplicate_in_report" | "unreadable_in_report";
         /** LinkedTaskOut */
         LinkedTaskOut: {
             /** Id */
@@ -1444,6 +2174,106 @@ export interface components {
             status: components["schemas"]["PromiseStatus"];
         };
         /**
+         * ProposalOut
+         * @description A stored record that the file states differently, and how.
+         */
+        ProposalOut: {
+            /** Key */
+            key: string;
+            /** Digest */
+            digest: string;
+            record: components["schemas"]["RecordRef"];
+            /** Customer Name */
+            customer_name: string;
+            /** From Version */
+            from_version: number;
+            /** Changes */
+            changes: components["schemas"]["ChangeOut"][];
+            /** Cautions */
+            cautions: string[];
+            /** Row Numbers */
+            row_numbers: number[];
+            /** Affects From */
+            affects_from: string | null;
+        };
+        /** ReconciliationOut */
+        ReconciliationOut: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Report Total
+             * @description Exact decimal text in the report's currency.
+             */
+            report_total: string;
+            /**
+             * Calculated Total
+             * @description Exact decimal text in the report's currency.
+             */
+            calculated_total: string;
+            /**
+             * Difference
+             * @description Exact decimal text in the report's currency.
+             */
+            difference: string;
+            /** Matched */
+            matched: number;
+            /** To Review */
+            to_review: number;
+            /** Is Complete */
+            is_complete: boolean;
+            /** Records Changed Since */
+            records_changed_since: boolean;
+            report: components["schemas"]["ReportOut"];
+            /** Groups */
+            groups: components["schemas"]["GroupOut"][];
+            /** Zero Not Listed */
+            zero_not_listed: number;
+            /** Lines */
+            lines: components["schemas"]["LineOut"][];
+        };
+        /** ReconciliationSummaryOut */
+        ReconciliationSummaryOut: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Report Total
+             * @description Exact decimal text in the report's currency.
+             */
+            report_total: string;
+            /**
+             * Calculated Total
+             * @description Exact decimal text in the report's currency.
+             */
+            calculated_total: string;
+            /**
+             * Difference
+             * @description Exact decimal text in the report's currency.
+             */
+            difference: string;
+            /** Matched */
+            matched: number;
+            /** To Review */
+            to_review: number;
+            /** Is Complete */
+            is_complete: boolean;
+            /** Records Changed Since */
+            records_changed_since: boolean;
+        };
+        /**
          * RecordRef
          * @description A link to an accounting record, with the name that people know it by.
          */
@@ -1460,6 +2290,69 @@ export interface components {
          * @enum {string}
          */
         RecordType: "customers" | "invoices" | "payments" | "credits";
+        /** ReportFormatOut */
+        ReportFormatOut: {
+            /** Columns */
+            columns: components["schemas"]["TemplateColumnOut"][];
+        };
+        /** ReportOut */
+        ReportOut: {
+            /** Id */
+            id: number;
+            /** Filename */
+            filename: string;
+            /** File Sha256 */
+            file_sha256: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Currency */
+            currency: string;
+            basis: components["schemas"]["Basis"];
+            aged_by: components["schemas"]["AgedBy"];
+            /** Stated Total */
+            stated_total: string | null;
+            /** Notices */
+            notices: components["schemas"]["IssueOut"][];
+            /** Total Rows */
+            total_rows: number;
+            /** Rows Without Customer */
+            rows_without_customer: number;
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Comparisons */
+            comparisons: components["schemas"]["ReconciliationSummaryOut"][];
+        };
+        /** ReportRowOut */
+        ReportRowOut: {
+            /** Id */
+            id: number;
+            /** Row Number */
+            row_number: number;
+            /** Raw */
+            raw: {
+                [key: string]: string;
+            };
+            status: components["schemas"]["ReportRowStatus"];
+            /** Issues */
+            issues: components["schemas"]["IssueOut"][];
+            /** Customer Code */
+            customer_code: string | null;
+            /** Balance */
+            balance: string | null;
+        };
+        /**
+         * ReportRowStatus
+         * @enum {string}
+         */
+        ReportRowStatus: "usable" | "duplicate" | "rejected" | "report_total";
         /** ResolveIn */
         ResolveIn: {
             /** Resolution */
@@ -1469,7 +2362,7 @@ export interface components {
          * RowStatus
          * @enum {string}
          */
-        RowStatus: "accepted" | "rejected" | "conflict" | "already_imported";
+        RowStatus: "accepted" | "rejected" | "conflict" | "already_imported" | "corrected";
         /** RuleCountOut */
         RuleCountOut: {
             /** Rule Id */
@@ -1525,6 +2418,10 @@ export interface components {
             note: string | null;
             /** Source Record Id */
             source_record_id: number;
+            /** Version */
+            version: number;
+            /** Reversed On */
+            reversed_on: string | null;
             /** Lines */
             lines: components["schemas"]["AppliedLineOut"][];
             /** Exception Ids */
@@ -1821,6 +2718,23 @@ export interface components {
             description: string;
             /** Columns */
             columns: components["schemas"]["TemplateColumnOut"][];
+        };
+        /** TotalChangeOut */
+        TotalChangeOut: {
+            /** Currency */
+            currency: string;
+            /** Name */
+            name: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+            /** Change */
+            change: string;
+            /** Due To Records */
+            due_to_records: string | null;
+            /** Due To Date */
+            due_to_date: string | null;
         };
         /** TotalsOut */
         TotalsOut: {
@@ -2328,7 +3242,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2337,6 +3255,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_proposed_corrections_api_imports__batch_id__corrections_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_corrections_api_imports__batch_id__corrections_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_corrections_api_imports__batch_id__corrections_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionKeysIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionPreviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -2690,6 +3718,269 @@ export interface operations {
             };
         };
     };
+    report_format_api_reconciliation_format_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportFormatOut"];
+                };
+            };
+        };
+    };
+    list_reports_api_reconciliation_reports_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_report_api_reconciliation_reports_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_report_api_reconciliation_reports_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_report_rows_api_reconciliation_reports__report_id__rows_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRowOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_again_api_reconciliation_reports__report_id__comparisons_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_comparison_api_reconciliation_comparisons__comparison_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path: {
+                comparison_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_line_api_reconciliation_comparisons__comparison_id__lines__line_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path: {
+                comparison_id: number;
+                line_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_history_api_records__kind___record_id__corrections_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path: {
+                kind: "invoice" | "payment" | "credit";
+                record_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_rules_api_exceptions_rules_get: {
         parameters: {
             query?: never;
@@ -2885,6 +4176,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExceptionDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_checks_api_checks_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_changes_api_changes_get: {
+        parameters: {
+            query?: {
+                start?: number | null;
+                end?: number | null;
+            };
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_checkpoint_api_review_checkpoints_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dev-user-id"?: number | null;
+                "x-organization-id"?: number | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckpointIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckpointOut"];
                 };
             };
             /** @description Validation Error */

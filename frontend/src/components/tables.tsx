@@ -1,7 +1,7 @@
 /** Tables that appear on more than one page. */
 import { Link } from "react-router-dom";
 import type { ExceptionRow, InvoiceRow, SettlementRow, Task } from "../api/types";
-import { formatDate, label } from "../lib/format";
+import { formatDate, label, plural } from "../lib/format";
 import { useWorkspace } from "../lib/workspace";
 import { type Column, DataTable } from "./DataTable";
 import { Badge, Money, RecordLink } from "./ui";
@@ -156,6 +156,9 @@ export function ExceptionTable(props: { rows: ExceptionRow[]; empty: string; bri
         <>
           <Link to={`/exceptions/${r.id}`}>{r.title}</Link>
           {!r.is_current && <span className="cell-note">No longer detected</span>}
+          {r.is_current && r.recurrences > 0 && (
+            <span className="cell-note">Came back {plural(r.recurrences, "time")}</span>
+          )}
         </>
       ),
       sort: (r) => r.title,

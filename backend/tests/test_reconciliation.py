@@ -89,6 +89,8 @@ def test_differences_come_with_possible_explanations_and_no_verdict(sample_api: 
     assert hints(sample_api, result, "C-1001") == set()
     # The same name under another ID is pointed out, and never matched.
     assert "same_name" in hints(sample_api, result, "C-1003")
+    assert "same_name" in hints(sample_api, result, "C-1030")
+    assert "unknown_customer" in hints(sample_api, result, "C-1007")
     texts = [
         hint["text"].casefold()
         for code in by_code(result)

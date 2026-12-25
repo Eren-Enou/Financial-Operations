@@ -161,5 +161,5 @@ test("exceptions found for another date than the balances are pointed out", asyn
   };
   stubApi({ "GET /exceptions/rules": [], "GET /exceptions": { last_run: run, rows: [] } });
   renderAt("/exceptions", "/exceptions", <ExceptionsPage />);
-  expect(await screen.findByText(/Exceptions are as of Jan 1, 2020, not the reporting date/)).toBeTruthy();
+  expect(await screen.findByText(/The exceptions are from a check as of Jan 1, 2020/)).toBeTruthy();
 });

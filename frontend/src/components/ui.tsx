@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { Link } from "react-router-dom";
 import type { RecordRef } from "../api/types";
-import { formatMoney, isZero, label } from "../lib/format";
+import { formatChange, formatMoney, isZero, label } from "../lib/format";
 
 export function Page(props: {
   title: ReactNode;
@@ -89,6 +89,16 @@ export function Money(props: { amount: string | null; currency: string | null; d
   );
 }
 
+/** A difference or a change. The sign carries the direction, so color isn't needed. */
+export function Change(props: { amount: string | null; currency: string | null }) {
+  if (props.amount === null || props.currency === null) return <span className="muted">—</span>;
+  return (
+    <span className={isZero(props.amount) ? "money muted" : "money"}>
+      {formatChange(props.amount, props.currency)}
+    </span>
+  );
+}
+
 const TONES: Record<string, string> = {
   critical: "critical",
   high: "serious",
@@ -108,6 +118,16 @@ const TONES: Record<string, string> = {
   resolved: "good",
   kept: "good",
   paid: "good",
+  corrected: "good",
+  matched: "good",
+  usable: "good",
+  different: "serious",
+  not_in_report: "warning",
+  no_records: "warning",
+  unknown_customer: "warning",
+  duplicate_in_report: "warning",
+  unreadable_in_report: "warning",
+  duplicate: "warning",
 };
 
 /** A state in words. Color only repeats what the text says. */

@@ -594,23 +594,18 @@ class _Evidence:
             where = "The accounting system may not have it, or may not have applied it."
         if not names:
             return []
-        listed = ", ".join(names[:5]) + (" and others" if len(names) > 5 else "")
-        verb = "is" if len(names) == 1 else "are each"
-        listed = listed[0].upper() + listed[1:]
-        return [("record_of_that_size", f"{listed} {verb} for {self._money(size)}. {where}")]
+        if len(names) == 1:
+            text = f"{names[0][0].upper()}{names[0][1:]} is for {self._money(size)}. {where}"
+        else:
+            listed = ", ".join(names[:5]) + (" and others" if len(names) > 5 else "")
+            text = (
+                f"{len(names)} records here are for {self._money(size)} each: {listed}. "
+                f"For one of them: {where[0].lower()}{where[1:]}"
+            )
+        return [("record_of_that_size", text)]
 
     def _missing_in_report_hints(self, line: _Line) -> list[tuple[str, str]]:
-        name = (line.name or "").casefold()
-        twin = next(
-            (
-                other
-                for other in self.lines
-                if other.status is LineStatus.UNKNOWN_CUSTOMER
-                and other.name
-                and other.name.casefold() == name
-            ),
-            None,
-        )
+        twin = self._same_name(line, LineStatus.UNKNOWN_CUSTOMER)
         if twin and twin.row:
             return [
                 (
@@ -626,6 +621,16 @@ class _Evidence:
                 "show a zero balance by leaving out the row.",
             )
         ]
+
+    def _same_name(self, line: _Line, status: LineStatus) -> _Line | None:
+        """The only line with that status and this name. A pointer for people, never a match."""
+        name = (line.name or "").strip().casefold()
+        found = [
+            other
+            for other in self.lines
+            if other.status is status and (other.name or "").strip().casefold() == name
+        ]
+        return found[0] if name and len(found) == 1 else None
 
     def _no_records_hints(self, line: _Line) -> list[tuple[str, str]]:
         if line.report == 0:
@@ -646,6 +651,14 @@ class _Evidence:
                     "similar_id",
                     f"The ID {similar} here differs only in upper and lower case. IDs must match "
                     "exactly.",
+                )
+            ]
+        if twin := self._same_name(line, LineStatus.NOT_IN_REPORT):
+            return [
+                (
+                    "same_name",
+                    f"The customer {twin.code} here has the same name and isn't in the report. "
+                    "Names aren't used to match. Check which ID is right.",
                 )
             ]
         return [

@@ -47,7 +47,7 @@ export function ExceptionsPage() {
     <Page
       title="Exceptions"
       subtitle={query.data && <LastRun run={query.data.last_run} />}
-      actions={<CheckButton />}
+      actions={<CheckButton last={query.data?.last_run ?? null} />}
     >
       {query.data && <DateMismatch run={query.data.last_run} />}
       <Panel title="Findings" flush aside={query.data && plural(query.data.rows.length, "exception")}>
@@ -113,6 +113,8 @@ const EVENTS: Record<string, string> = {
   detected: "Detected",
   reevaluated: "Updated by a later check",
   cleared: "No longer detected",
+  returned: "Detected again",
+  reopened: "Detected again, and opened again",
   note: "Note",
   task_created: "Task created",
 };
@@ -129,7 +131,8 @@ export function ExceptionPage() {
               <Panel title="What was found">
                 {!item.is_current && (
                   <p className="notice notice-warning">
-                    The latest check no longer finds this. Resolve it once you know why.
+                    The latest check no longer finds this. That doesn&apos;t mean that it was
+                    settled. Resolve it once you know why.
                   </p>
                 )}
                 <p className="prose">{item.explanation}</p>
@@ -146,6 +149,7 @@ export function ExceptionPage() {
                     ["Amount", <Money key="a" amount={item.amount} currency={item.currency} />],
                     ["First detected", formatDate(item.first_detected_on)],
                     ["Last detected", formatDate(item.last_detected_on)],
+                    ["Came back", item.recurrences ? plural(item.recurrences, "time") : "Never"],
                     [
                       "Customer",
                       item.customer_id ? (

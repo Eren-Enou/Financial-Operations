@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareAmounts, formatDate, formatMoney, isZero, label, shareOf } from "./format";
+import { compareAmounts, formatDate, formatChange, formatMoney, isZero, label, shareOf } from "./format";
 
 describe("money", () => {
   it("keeps every digit", () => {
@@ -43,4 +43,10 @@ it("shows a calendar date as that day in every time zone", () => {
 it("labels API values", () => {
   expect(label("partially_paid")).toBe("Partially paid");
   expect(label("days_over_90")).toBe("Over 90 days");
+});
+
+it("a change shows its direction, and no change has none", () => {
+  expect(formatChange("1234.50", "USD")).toBe("+$1,234.50");
+  expect(formatChange("-0.01", "USD")).toBe("-$0.01");
+  expect(formatChange("0.00", "USD")).toBe("$0.00");
 });

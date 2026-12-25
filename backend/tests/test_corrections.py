@@ -84,6 +84,9 @@ def test_accepted_invoice_correction_is_the_only_version_that_counts(books: Api)
     new = books.get(f"/source-records/{correction['source_record_id']}")
     assert (old["raw"]["amount"], new["raw"]["amount"]) == ("100.00", "130.00")
     assert new["status"] == "corrected"
+    (issue,) = new["issues"]
+    assert issue["severity"] == "info"
+    assert issue["message"].endswith("in the file. Accepted as a correction.")
     assert now["source_record_id"] == new["id"]
 
     event = next(e for e in books.get("/audit") if e["action"] == "record.corrected")

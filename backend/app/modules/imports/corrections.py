@@ -9,7 +9,7 @@ transaction. The records table therefore always holds the one version that count
 import hashlib
 import json
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.audit import service as audit
 from app.modules.imports.models import SourceRecord
-from app.modules.imports.types import RowStatus
+from app.modules.imports.types import RowStatus, Severity
 from app.modules.records.models import Allocation, Credit, Invoice, Payment, RecordCorrection
 from app.money import to_text
 
@@ -33,6 +33,9 @@ MODELS: dict[str, type[Invoice] | type[Payment] | type[Credit]] = {
 
 # Described and stored, but they change no balance and no finding.
 _DESCRIPTIVE = frozenset({"memo", "method", "reason", "fingerprint"})
+
+# Ends the message of a conflict until somebody accepts the correction.
+UNDECIDED = "Nothing changes unless you accept this correction."
 
 Snapshot = dict[str, Any]
 
@@ -256,6 +259,16 @@ def apply_proposals(
             )
         for row in proposal.rows:
             row.status = RowStatus.CORRECTED
+            row.issues[:] = [
+                replace(
+                    issue,
+                    message=issue.message.replace(UNDECIDED, "Accepted as a correction."),
+                    severity=Severity.INFO,
+                )
+                if issue.code == "conflicts_with_existing"
+                else issue
+                for issue in row.issues
+            ]
         changes = "; ".join(
             f"{c.label}: {c.before or 'blank'} to {c.after or 'blank'}" for c in proposal.changes
         )

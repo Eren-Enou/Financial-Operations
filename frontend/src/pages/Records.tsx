@@ -9,17 +9,26 @@ import type {
   SourceRecord,
   Task,
 } from "../api/types";
+import { RecordHistory, SourceRow } from "../components/corrections";
 import { DataTable } from "../components/DataTable";
 import { NewTaskForm } from "../components/forms";
 import { ExceptionTable, pastDue, TaskTable } from "../components/tables";
 import { Badge, Facts, Loaded, Money, Page, Panel } from "../components/ui";
-import { formatDate, formatDateTime, label } from "../lib/format";
+import { formatDate, label } from "../lib/format";
 import { useApi, useWorkspace } from "../lib/workspace";
 
 function counted(line: AppliedLine, asOf: string): string {
   if (line.counted) return "Counted";
   if (line.unresolved_reason) return `Not counted: ${label(line.unresolved_reason).toLowerCase()}`;
+  if (line.ended_on && line.ended_on <= asOf) {
+    return `Not counted: voided or reversed on ${formatDate(line.ended_on)}`;
+  }
   return `Not counted: takes effect after ${formatDate(asOf)}`;
+}
+
+/** A void or reversal that lies after the reporting date. */
+function voided(name: string, on: string | null): [string, string][] {
+  return on ? [[name, `As of ${formatDate(on)}. It counts until then.`]] : [];
 }
 
 function SourcePanel(props: { id: number }) {
@@ -28,19 +37,7 @@ function SourcePanel(props: { id: number }) {
     <Panel title="Source record">
       <Loaded query={query}>
         {(source) => (
-          <>
-            <p>
-              Row {source.row_number} of{" "}
-              <Link to={`/imports/${source.batch_id}`}>{source.filename}</Link>, imported{" "}
-              {formatDateTime(source.imported_at)}. The text below is exactly what the file held.
-            </p>
-            <Facts
-              items={Object.entries(source.raw).map(([name, value]) => [
-                name,
-                value === "" ? <span className="muted">(blank)</span> : value,
-              ])}
-            />
-          </>
+          <SourceRow source={source} />
         )}
       </Loaded>
     </Panel>
@@ -85,7 +82,10 @@ export function InvoicePage() {
               <RelatedExceptions type="invoice" id={Number(id)} />
               <InvoiceTasks invoice={invoice} id={Number(id)} />
             </div>
-            <SourcePanel id={invoice.source_record_id} />
+            <div className="stack">
+              <RecordHistory type="invoice" id={Number(id)} version={invoice.version} />
+              <SourcePanel id={invoice.source_record_id} />
+            </div>
           </div>
         </Page>
       )}
@@ -99,8 +99,9 @@ function InvoiceBalance(props: { invoice: InvoiceDetail }) {
   if (!position) {
     return (
       <p className="notice notice-warning">
-        This invoice was issued on {formatDate(invoice.issued_on)}, after the reporting date, so it
-        has no balance yet.
+        {invoice.issued_on > invoice.as_of
+          ? `This invoice was issued on ${formatDate(invoice.issued_on)}, after the reporting date, so it has no balance yet.`
+          : `This invoice was voided as of ${formatDate(invoice.reversed_on)}, so it has no balance on this reporting date. Choose an earlier date to see what it was.`}
       </p>
     );
   }
@@ -119,6 +120,7 @@ function InvoiceBalance(props: { invoice: InvoiceDetail }) {
             ["Days past due", pastDue(position.days_past_due, position.status !== "paid")],
             ["Age", position.status === "paid" ? "—" : label(position.bucket)],
             ["Memo", invoice.memo ?? "—"],
+            ...voided("Voided", invoice.reversed_on),
           ]}
         />
       </div>
@@ -244,6 +246,7 @@ export function SettlementPage() {
                     ],
                     ["Method", item.method ?? "—"],
                     [item.kind === "payment" ? "Reference" : "Reason", item.note ?? "—"],
+                    ...voided(item.kind === "payment" ? "Reversed" : "Voided", item.reversed_on),
                   ]}
                 />
               </div>
@@ -286,13 +289,17 @@ export function SettlementPage() {
             </Panel>
           ) : (
             <p className="notice notice-warning">
-              This {item.kind} is dated {formatDate(item.dated_on)}, after the reporting date, so it
-              doesn't count yet.
+              {item.dated_on > item.as_of
+                ? `This ${item.kind} is dated ${formatDate(item.dated_on)}, after the reporting date, so it doesn't count yet.`
+                : `This ${item.kind} was ${item.kind === "payment" ? "reversed" : "voided"} as of ${formatDate(item.reversed_on)}, so it doesn't count on this reporting date. The invoices that it paid are open again.`}
             </p>
           )}
           <div className="columns">
             <RelatedExceptions type={item.kind} id={Number(id)} />
-            <SourcePanel id={item.source_record_id} />
+            <div className="stack">
+              <RecordHistory type={item.kind} id={Number(id)} version={item.version} />
+              <SourcePanel id={item.source_record_id} />
+            </div>
           </div>
         </Page>
       )}

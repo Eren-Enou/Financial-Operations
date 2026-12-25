@@ -1,18 +1,29 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toQuery } from "../api/client";
-import type { Dashboard, DetectionRun } from "../api/types";
+import type { Changes, Dashboard, DetectionRun } from "../api/types";
 import { AgingChart } from "../components/AgingChart";
 import { DataTable } from "../components/DataTable";
 import { PromiseTable } from "../components/followup";
 import { ExceptionTable, TaskTable } from "../components/tables";
 import { Badge, Empty, ErrorText, Loaded, Money, Page, Panel, recordPath } from "../components/ui";
-import { formatDate, formatDateTime, formatMoney, label, plural } from "../lib/format";
+import { formatDate, formatDateTime, formatMoney, label, plural, today } from "../lib/format";
 import { useApi, useSend, useWorkspace } from "../lib/workspace";
 
-export function CheckButton() {
+/**
+ * Checks the records. Only a check as of today updates the exceptions. A check for another date
+ * answers "what would have been found then", so it opens as a comparison.
+ */
+export function CheckButton(props: { last: { id: number; as_of: string } | null }) {
   const { asOf } = useWorkspace();
-  const run = useSend<DetectionRun>();
+  const { last } = props;
+  const navigate = useNavigate();
+  const run = useSend<DetectionRun>((result) => {
+    if (result.is_live || !last) return;
+    const [start, end] = result.as_of < last.as_of ? [result.id, last.id] : [last.id, result.id];
+    navigate(`/changes${toQuery({ start, end })}`);
+  });
+  const isToday = asOf === today();
   return (
     <>
       <ErrorText error={run.error} />
@@ -21,7 +32,11 @@ export function CheckButton() {
         disabled={run.isPending}
         onClick={() => run.mutate({ path: "/exceptions/run", body: { as_of: asOf } })}
       >
-        {run.isPending ? "Checking…" : `Check records as of ${formatDate(asOf)}`}
+        {run.isPending
+          ? "Checking…"
+          : isToday
+            ? "Check records now"
+            : `Compare with findings as of ${formatDate(asOf)}`}
       </button>
     </>
   );
@@ -38,14 +53,16 @@ export function LastRun(props: { run: DetectionRun | null }) {
   );
 }
 
-/** Balances follow the reporting date at once. Exceptions only do after a check. */
+/** Balances follow the reporting date. Exceptions are about today, as of the latest check. */
 export function DateMismatch(props: { run: DetectionRun | null }) {
   const { asOf } = useWorkspace();
-  if (!props.run || props.run.as_of === asOf) return null;
+  const { run } = props;
+  if (!run || run.as_of === asOf) return null;
   return (
     <p className="notice notice-warning">
-      Exceptions are as of {formatDate(props.run.as_of)}, not the reporting date. To bring them in
-      line, check the records as of {formatDate(asOf)}.
+      {asOf === today()
+        ? `The exceptions are from a check as of ${formatDate(run.as_of)}. Check the records now to bring them up to today.`
+        : `Balances are as of ${formatDate(asOf)}. Exceptions are not: they show what needs attention as of ${formatDate(run.as_of)}.`}
     </p>
   );
 }
@@ -57,10 +74,37 @@ export function DashboardPage() {
     <Page
       title={current.organization.name}
       subtitle={query.data && <LastRun run={query.data.last_run} />}
-      actions={<CheckButton />}
+      actions={<CheckButton last={query.data?.last_run ?? null} />}
     >
       <Loaded query={query}>{(board) => <Board board={board} />}</Loaded>
     </Page>
+  );
+}
+
+/** The short answer to "what has changed since I last checked?". */
+function SinceReview() {
+  const query = useApi<Changes>("/changes");
+  if (!query.data?.latest) return null; // The dashboard works without it.
+  const { checkpoint, comparison } = query.data;
+  if (!checkpoint || !comparison) {
+    return (
+      <p className="notice">
+        <span>Mark the exceptions as reviewed once you have looked through them, to see what changes after that.</span>
+        <Link to="/changes">What changed</Link>
+      </p>
+    );
+  }
+  const count = (kind: string) => comparison.items.filter((i) => i.kind === kind).length;
+  const changed = comparison.items.filter((i) => i.kind === "continuing" && i.cause !== null);
+  return (
+    <p className="notice">
+      <span>
+        Since your last review, as of {formatDate(checkpoint.as_of)}: {count("new")} new,{" "}
+        {count("returned")} came back, {changed.length} changed,{" "}
+        {count("no_longer_detected")} no longer detected.
+      </span>
+      <Link to="/changes">See what changed</Link>
+    </p>
   );
 }
 
@@ -80,6 +124,7 @@ function Board(props: { board: Dashboard }) {
   return (
     <>
       <DateMismatch run={board.last_run} />
+      <SinceReview />
       <div className="stats">
         <Link className="stat" to="/exceptions">
           <span className="stat-label">Exceptions needing attention</span>
