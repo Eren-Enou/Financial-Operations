@@ -10,9 +10,10 @@ FastAPI                           backend/app/main.py
    |
    +-- identity      users, organizations, memberships, the request's context
    +-- records       customers, invoices, payments, credits, applications, source rows
-   +-- imports       CSV reading, mapping, checking, preview, confirmation
+   +-- imports       CSV reading, mapping, checking, preview, confirmation, corrections
    +-- receivables   the ledger: balances and aging for a reporting date
-   +-- exceptions    rules, detection runs, investigation
+   +-- exceptions    rules, detection runs, investigation, comparison of two checks
+   +-- reconciliation  aging reports of another system, compared with the ledger
    +-- workflow      tasks, notes, correspondence, promises to pay
    +-- audit         append-only log of changes
    +-- dashboard     combines the others, calculates nothing itself
@@ -38,8 +39,20 @@ records. The cost is that each request reads the organization's ledger. See "Per
 confirmation makes the same plan again, refuses if it differs, and stores the records, the audit
 entry and the resulting exceptions in one transaction.
 
-**Exceptions are the shared queue.** A finding has a fingerprint made of its rule and records, so
-that later runs recognize it. New domains such as payables should add records and rules, and reuse
+**A record keeps its identity through corrections.** An accepted correction updates the row in place
+and stores a `RecordCorrection` with the values before and after. The alternative, a new row per
+version, would make every balance query choose the right version, and one forgotten filter would
+count a record twice. The write guard in `app/db.py` lets a record change only when such a correction
+is saved in the same flush. Replaced applications are retired, not deleted.
+
+**Checks keep what they found.** Each run stores its findings, totals and a small note of how far the
+records had come. `receivables/history.py` rebuilds the records of that moment from the note, which
+is what separates new information from the passage of time.
+
+**Reconciliation has its own tables.** An imported report can never turn into an accounting record.
+
+**Exceptions are the shared queue.** A finding has a fingerprint that names the problem, so that
+later runs recognize it. New domains such as payables should add records and rules, and reuse
 the exceptions, tasks and audit modules as they are.
 
 ## Keeping organizations apart
@@ -113,6 +126,17 @@ SQLite, for an organization with 500 customers, 10,000 invoices and 9,000 paymen
 | Import 10,000 invoices: preview, confirm and check for exceptions | 9 s |
 | Import 9,000 payments | 8 s |
 | Dashboard, invoice list, customer balances, exceptions | 0.5 to 1.1 s each |
+
+Measured again on 2026-12-25 with the same amounts of data:
+
+| Action | Time |
+|---|---:|
+| Confirm an import of 10,000 invoices | 7 s |
+| Accept 200 corrections | 3 s |
+| What changed since the last review | 0.4 s |
+| Compare a report of 500 customers | 1 s |
+
+Every check stores its findings, so the database grows with each import.
 
 Demo-sized data answers in milliseconds. The time grows with the number of records, because each
 request reads the whole ledger. Beyond this size, first load only the open positions, or cache the

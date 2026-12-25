@@ -40,6 +40,10 @@ files. The tests in `backend/tests` compare the application with every table on 
 Overdue is the four middle rows, 8,015.25. One invoice is in Canadian dollars, with 1,310.00
 outstanding. It is never added to the figures above.
 
+The application refuses to reconcile a date in the future. Before 2026-12-31, put
+`FINOPS_TODAY=2026-12-31` in `backend/.env` and restart the backend to follow the next two steps,
+and remove it afterwards.
+
 ## Expected reconciliation
 
 `aging-summary.csv` stands for the customer aging summary of an accounting system. Import it under

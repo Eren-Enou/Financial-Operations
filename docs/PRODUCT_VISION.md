@@ -17,7 +17,7 @@ Every part of the product should help to answer at least one of these:
 |---|---|---|
 | What is wrong? | Seven detection rules over imported receivables, each with an explanation and the records behind it | Payables, bank and general ledger data; rules that users can configure |
 | What requires attention? | Severity, amounts, assigned tasks with due dates, promises to pay | One ranked worklist across exceptions, tasks and promises |
-| What has changed? | Import history, detection runs that count new, continuing and cleared exceptions, exception history, audit log | A "since your last visit" view, and comparisons between two reporting dates |
+| What has changed? | A view of its own: what is new, came back, changed or is no longer detected since the last review, and whether records or time caused it | Notifications, and a summary to send to a client |
 
 The third question has the weakest answer today. The data for it is already recorded, so it needs
 a view rather than new foundations.

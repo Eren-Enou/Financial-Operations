@@ -16,6 +16,12 @@ is resolved. It works alongside your accounting software and doesn't replace it.
   reporting date, by customer and invoice, separately for each currency.
 - **Exceptions**: seven rules, each finding with an explanation, a severity and the records behind
   it. Confirmed findings are kept apart from potential ones.
+- **Reviewed corrections**: a newer file that disagrees with a stored record proposes a change. A
+  person sees the effect on balances, gives a reason and accepts it. Every version is kept.
+- **Reconciliation**: your accounting system's aging summary next to the calculated balances, per
+  customer, with possible explanations and a path down to the source rows.
+- **What changed**: new, returned, continuing and no longer detected exceptions since your last
+  review, and whether new records or the passage of time caused each change.
 - **Follow-up**: tasks, assignment, notes, correspondence records, promises to pay, resolution and
   an audit log.
 - **Dashboard** calculated from the stored records.
@@ -51,7 +57,21 @@ npm run dev
 After `npm run build`, the backend also serves the finished frontend at <http://127.0.0.1:8000>.
 
 All demo data is synthetic. [samples/](samples/README.md) has CSV files to try an import with.
-To start over, stop the servers, delete `backend/data/finops.db` and run `setup` again.
+To start over, stop the servers, delete `backend/data/finops.db` and run `setup` again. A database
+from an earlier version is upgraded by `setup` and keeps its records, but gets no new demo data, so
+start over to see the demo of the newer screens.
+
+## Try it
+
+With fresh demo data, as Dana Whitfield at Harborline Supply Co.:
+
+1. **What changed** compares today with a review from a month ago.
+2. **Reconciliation**, then `aging-summary.csv`: six customers need review. Open Dunmore Print Works
+   to see the likely cause, an invoice that was entered twice.
+3. **Imports**, then `invoices-corrected.csv`: select the void of INV-10990, show its effect, give a
+   reason and accept it.
+4. Back in the reconciliation, choose "Compare again with current records". Dunmore now matches, and
+   the first comparison still shows what it showed.
 
 ## Test it
 
