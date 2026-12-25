@@ -84,6 +84,7 @@ const LABELS: Record<string, string> = {
   days_61_90: "61–90 days",
   days_over_90: "Over 90 days",
   no_due_date: "No due date",
+  over_applied: "Over-applied",
   discrepancy_corrected: "Discrepancy, corrected at the source",
   discrepancy_accepted: "Discrepancy, accepted as is",
   not_a_discrepancy: "Not a discrepancy",

@@ -38,6 +38,18 @@ export function LastRun(props: { run: DetectionRun | null }) {
   );
 }
 
+/** Balances follow the reporting date at once. Exceptions only do after a check. */
+export function DateMismatch(props: { run: DetectionRun | null }) {
+  const { asOf } = useWorkspace();
+  if (!props.run || props.run.as_of === asOf) return null;
+  return (
+    <p className="notice notice-warning">
+      Exceptions are as of {formatDate(props.run.as_of)}, not the reporting date. To bring them in
+      line, check the records as of {formatDate(asOf)}.
+    </p>
+  );
+}
+
 export function DashboardPage() {
   const { asOf, current } = useWorkspace();
   const query = useApi<Dashboard>("/dashboard", { as_of: asOf });
@@ -61,12 +73,13 @@ function Board(props: { board: Dashboard }) {
     board.currencies.find((c) => c.currency === current.organization.base_currency) ??
     board.currencies[0];
   const severe = board.exceptions_by_severity
-    .filter((s) => s.severity === "critical" || s.severity === "high")
+    .filter((s) => s.count > 0 && (s.severity === "critical" || s.severity === "high"))
     .map((s) => `${s.count} ${s.severity}`)
     .join(", ");
 
   return (
     <>
+      <DateMismatch run={board.last_run} />
       <div className="stats">
         <Link className="stat" to="/exceptions">
           <span className="stat-label">Exceptions needing attention</span>

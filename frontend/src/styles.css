@@ -168,3 +168,10 @@ textarea { resize: vertical; min-height: 64px; width: 100%; }
   .sidebar h2 { display: none; }
   .page, .topbar { padding-left: 14px; padding-right: 14px; }
 }
+
+/* A whole page that is loading, or that failed to load. */
+.topbar + .notice, .topbar + .empty { margin: 24px; }
+
+/* Long organization names must not widen the page on a phone. */
+.topbar label { min-width: 0; max-width: 100%; }
+.topbar select { min-width: 0; max-width: 100%; }

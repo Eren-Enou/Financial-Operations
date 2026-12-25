@@ -17,7 +17,7 @@ import {
 } from "../components/ui";
 import { formatDate, formatDateTime, label, plural } from "../lib/format";
 import { useApi, useSend } from "../lib/workspace";
-import { CheckButton, LastRun } from "./Dashboard";
+import { CheckButton, DateMismatch, LastRun } from "./Dashboard";
 
 export function ExceptionsPage() {
   const [params, setParams] = useSearchParams();
@@ -49,6 +49,7 @@ export function ExceptionsPage() {
       subtitle={query.data && <LastRun run={query.data.last_run} />}
       actions={<CheckButton />}
     >
+      {query.data && <DateMismatch run={query.data.last_run} />}
       <Panel title="Findings" flush aside={query.data && plural(query.data.rows.length, "exception")}>
         <div className="panel-body">
           <div className="filters">

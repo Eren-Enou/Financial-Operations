@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import type { ExceptionDetail, ImportBatch, Summary } from "../api/types";
 import { renderAt, stubApi } from "../test/render";
-import { ExceptionPage } from "./Exceptions";
+import { ExceptionPage, ExceptionsPage } from "./Exceptions";
 import { ImportPage } from "./Imports";
 import { ReceivablesPage } from "./Receivables";
 
@@ -148,4 +148,18 @@ test("a balance that doesn't tie out raises an alarm instead of looking normal",
   await screen.findByText("How the balance adds up");
   await screen.findByText("Invoiced");
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("exceptions found for another date than the balances are pointed out", async () => {
+  const run = {
+    id: 1,
+    as_of: "2020-01-01",
+    new_count: 0,
+    continuing_count: 0,
+    cleared_count: 0,
+    created_at: "2020-01-01T10:00:00Z",
+  };
+  stubApi({ "GET /exceptions/rules": [], "GET /exceptions": { last_run: run, rows: [] } });
+  renderAt("/exceptions", "/exceptions", <ExceptionsPage />);
+  expect(await screen.findByText(/Exceptions are as of Jan 1, 2020, not the reporting date/)).toBeTruthy();
 });

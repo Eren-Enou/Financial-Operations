@@ -83,6 +83,7 @@ function Balances(props: { data: CustomerDetail }) {
                 [`Overdue${suffix}`, money(t.overdue)],
                 [`Unapplied payments${suffix}`, money(t.unapplied_payments)],
                 [`Unapplied credits${suffix}`, money(t.unapplied_credits)],
+                [`Over-applied${suffix}`, money(t.over_applied)],
                 [`Net receivable${suffix}`, money(t.net)],
               ];
             }),
