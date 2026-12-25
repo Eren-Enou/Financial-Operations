@@ -7,6 +7,8 @@
    row from pointing at another organization's row.
 2. Preservation. Models list the fields that must stay as they were first recorded in
    `__immutable__`. Changing one, or deleting such a record, raises `ImmutableRecordError`.
+   The one exception is an accepted correction: it may change the `__correctable__` fields,
+   and only in the same flush that stores the correction with the values it replaces.
 """
 
 from collections.abc import Iterator
@@ -84,6 +86,14 @@ class Base(DeclarativeBase):
 
     # Field names that never change once stored. "*" means the whole record.
     __immutable__: ClassVar[frozenset[str]] = frozenset()
+    # Of those, the ones that a new object whose `authorizes(record)` is true may change.
+    __correctable__: ClassVar[frozenset[str]] = frozenset()
+    # Fields that can be filled in once and never again.
+    __write_once__: ClassVar[frozenset[str]] = frozenset()
+
+    def authorizes(self, record: "Base") -> bool:
+        """Whether storing this object permits a change to the record. See RecordCorrection."""
+        return False
 
 
 class OrgScoped:
@@ -179,15 +189,23 @@ def _check_writes(session: Session, _context: Any, _instances: Any) -> None:
         if _is_immutable(type(obj)):
             raise ImmutableRecordError(f"{type(obj).__name__} can't be deleted.")
     for obj in session.dirty:
-        protected: frozenset[str] = getattr(type(obj), "__immutable__", frozenset())
-        if not protected:
+        model = type(obj)
+        if not model.__immutable__ and not model.__write_once__:
             continue
+        correctable = (
+            model.__correctable__
+            if model.__correctable__ and any(new.authorizes(obj) for new in session.new)
+            else frozenset()
+        )
         for attribute in inspect(obj).attrs:
-            if ("*" in protected or attribute.key in protected) and (
-                attribute.history.has_changes()
-            ):
+            history = attribute.history
+            if not history.has_changes() or attribute.key in correctable:
+                continue
+            if attribute.key in model.__write_once__ and tuple(history.deleted) in ((), (None,)):
+                continue
+            if model.__immutable__ & {"*", attribute.key} or attribute.key in model.__write_once__:
                 raise ImmutableRecordError(
-                    f"{type(obj).__name__}.{attribute.key} is preserved as recorded."
+                    f"{model.__name__}.{attribute.key} is preserved as recorded."
                 )
 
 

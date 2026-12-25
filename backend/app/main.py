@@ -23,9 +23,12 @@ from app.errors import DomainError
 from app.modules.audit.api import router as audit_router
 from app.modules.dashboard.api import router as dashboard_router
 from app.modules.exceptions.api import router as exceptions_router
+from app.modules.exceptions.changes_api import router as changes_router
 from app.modules.identity.api import router as identity_router
 from app.modules.imports.api import router as imports_router
 from app.modules.receivables.api import router as receivables_router
+from app.modules.reconciliation.api import router as reconciliation_router
+from app.modules.records.api import router as records_router
 from app.modules.workflow.api import router as workflow_router
 
 log = logging.getLogger("finops")
@@ -111,7 +114,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         dashboard_router,
         imports_router,
         receivables_router,
+        reconciliation_router,
+        records_router,
         exceptions_router,
+        changes_router,
         workflow_router,
         audit_router,
     ):

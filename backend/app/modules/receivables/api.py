@@ -139,6 +139,7 @@ class AppliedLineOut(BaseModel):
     amount: Amount
     applied_on: date
     effective_on: date | None
+    ended_on: date | None  # When its invoice, payment or credit was voided or reversed.
     counted: bool
 
 
@@ -171,6 +172,8 @@ class InvoiceDetailOut(BaseModel):
     due_on: date | None
     memo: str | None
     source_record_id: int
+    version: int  # Above 1 when corrections were accepted.
+    reversed_on: date | None
     lines: list[AppliedLineOut]
     exception_ids: list[int]
 
@@ -186,6 +189,8 @@ class SettlementDetailOut(BaseModel):
     method: str | None
     note: str | None
     source_record_id: int
+    version: int  # Above 1 when corrections were accepted.
+    reversed_on: date | None
     lines: list[AppliedLineOut]
     exception_ids: list[int]
 
@@ -281,12 +286,13 @@ def _line_out(line: AppliedLine) -> AppliedLineOut:
         amount=to_text(allocation.amount, settlement.currency),
         applied_on=allocation.applied_on,
         effective_on=line.effective_on,
+        ended_on=line.ended_on,
         counted=line.counted,
     )
 
 
 def ledger_for(ctx: Context, as_of: date | None) -> Ledger:
-    return load_ledger(ctx.session, as_of or date.today())
+    return load_ledger(ctx.session, as_of or ctx.today)
 
 
 def _sums(items: list[tuple[str, int, int]]) -> list[CurrencySumOut]:
@@ -510,6 +516,8 @@ def invoice_detail(ctx: ContextDep, invoice_id: int, as_of: AsOf = None) -> Invo
         due_on=invoice.due_on,
         memo=invoice.memo,
         source_record_id=invoice.source_record_id,
+        version=invoice.version,
+        reversed_on=invoice.reversed_on,
         lines=[_line_out(line) for line in position.lines] if position else [],
         exception_ids=_exception_ids(ctx, "invoice", invoice.id),
     )
@@ -548,6 +556,8 @@ def settlement_detail(
         method=method,
         note=note,
         source_record_id=record.source_record_id,
+        version=record.version,
+        reversed_on=record.reversed_on,
         lines=[_line_out(line) for line in position.lines] if position else [],
         exception_ids=_exception_ids(ctx, kind.value, record.id),
     )

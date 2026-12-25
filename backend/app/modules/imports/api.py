@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 
 from app.config import REPO_DIR
@@ -13,8 +13,14 @@ from app.modules.imports import service
 from app.modules.imports.models import ImportBatch, SourceRecord
 from app.modules.imports.templates import TEMPLATES
 from app.modules.imports.types import BatchStatus, DateFormat, RecordType, RowStatus, Severity
+from app.modules.receivables.ledger import Totals
+from app.modules.records.api import ChangeOut
+from app.modules.records.service import RecordRef, customer_names, record_refs
+from app.money import to_text
 
 router = APIRouter(tags=["Imports"])
+
+Amount = Annotated[str, Field(description="Exact decimal text in the stated currency.")]
 
 
 class IssueOut(BaseModel):
@@ -57,6 +63,7 @@ class ImportOut(BaseModel):
     conflict_rows: int
     already_imported_rows: int
     warning_rows: int
+    corrected_rows: int
     created_by: str | None
     created_at: datetime
     committed_by: str | None
@@ -83,6 +90,64 @@ class SourceRecordDetailOut(SourceRecordOut):
     filename: str
     record_type: RecordType
     imported_at: datetime | None
+
+
+class ProposalOut(BaseModel):
+    """A stored record that the file states differently, and how."""
+
+    key: str
+    digest: str  # Send it back to accept exactly this change.
+    record: RecordRef
+    customer_name: str
+    from_version: int
+    changes: list[ChangeOut]
+    cautions: list[str]
+    row_numbers: list[int]
+    # Balances for this date and later can change. Null when no balance does.
+    affects_from: date | None
+
+
+class BalanceOut(BaseModel):
+    outstanding: Amount
+    overdue: Amount
+    unapplied: Amount
+    over_applied: Amount
+    net: Amount
+
+
+class EffectOut(BaseModel):
+    customer_id: int
+    customer_name: str
+    currency: str
+    before: BalanceOut | None  # Null when the customer has no records.
+    after: BalanceOut | None
+
+
+class CorrectionPreviewOut(BaseModel):
+    as_of: date
+    effects: list[EffectOut]
+    # References that named an invoice in vain, and find it because of the corrections.
+    references_matched: int
+
+
+class CorrectionKeysIn(BaseModel):
+    keys: Annotated[list[str], Field(min_length=1)]
+
+
+class AcceptedIn(BaseModel):
+    key: str
+    digest: str
+
+
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=1000)]
+
+
+class AcceptIn(BaseModel):
+    corrections: Annotated[list[AcceptedIn], Field(min_length=1)]
+    reason: Reason
+
+    def acceptance(self) -> service.Acceptance:
+        return service.Acceptance({c.key: c.digest for c in self.corrections}, self.reason)
 
 
 class MappingIn(BaseModel):
@@ -118,7 +183,7 @@ def list_templates() -> list[TemplateOut]:
     """The fields of each supported CSV file."""
     return [
         TemplateOut(
-            record_type=template.record_type,
+            record_type=RecordType(template.record_type),
             label=template.label,
             description=template.description,
             columns=[
@@ -209,9 +274,86 @@ def change_mapping(ctx: ContextDep, request: Request, batch_id: int, body: Mappi
 
 
 @router.post("/imports/{batch_id}/commit")
-def commit_import(ctx: ContextDep, request: Request, batch_id: int) -> ImportOut:
-    """Import the accepted rows, all or none, and run exception detection as of today."""
-    batch = service.commit(ctx, request.app.state.settings, batch_id, as_of=date.today())
+def commit_import(
+    ctx: ContextDep, request: Request, batch_id: int, body: AcceptIn | None = None
+) -> ImportOut:
+    """Import the new rows, all or none, and check the records as of today.
+
+    Rows that disagree with a stored record change nothing, unless the body names them as
+    accepted corrections and gives a reason.
+    """
+    acceptance = body.acceptance() if body else None
+    batch = service.commit(ctx, request.app.state.settings, batch_id, acceptance)
+    return batches_out(ctx, [batch])[0]
+
+
+@router.get("/imports/{batch_id}/corrections")
+def list_proposed_corrections(
+    ctx: ContextDep, request: Request, batch_id: int
+) -> list[ProposalOut]:
+    """The corrections that this file proposes to the records as they are now."""
+    found = service.proposals(ctx, request.app.state.settings, batch_id)
+    names = customer_names(ctx.session)
+    refs = record_refs(ctx.session, ((p.entity_type, p.entity_id) for p in found))
+    return [
+        ProposalOut(
+            key=p.key,
+            digest=p.digest,
+            record=refs[(p.entity_type, p.entity_id)],
+            customer_name=names[p.customer_id],
+            from_version=p.from_version,
+            changes=[ChangeOut(label=c.label, before=c.before, after=c.after) for c in p.changes],
+            cautions=p.cautions,
+            row_numbers=[row.number for row in p.rows],
+            affects_from=p.affects_from,
+        )
+        for p in found
+    ]
+
+
+@router.post("/imports/{batch_id}/corrections/preview")
+def preview_corrections(
+    ctx: ContextDep, request: Request, batch_id: int, body: CorrectionKeysIn
+) -> CorrectionPreviewOut:
+    """What the chosen corrections would do to balances as of today. Changes nothing."""
+
+    def balance(totals: Totals | None) -> BalanceOut | None:
+        if totals is None:
+            return None
+        return BalanceOut(
+            outstanding=to_text(totals.outstanding, totals.currency),
+            overdue=to_text(totals.overdue, totals.currency),
+            unapplied=to_text(
+                totals.unapplied_payments + totals.unapplied_credits, totals.currency
+            ),
+            over_applied=to_text(totals.over_applied, totals.currency),
+            net=to_text(totals.net, totals.currency),
+        )
+
+    effects, matched = service.preview_effect(ctx, request.app.state.settings, batch_id, body.keys)
+    names = customer_names(ctx.session)
+    return CorrectionPreviewOut(
+        as_of=ctx.today,
+        effects=[
+            EffectOut(
+                customer_id=e.customer_id,
+                customer_name=names[e.customer_id],
+                currency=e.currency,
+                before=balance(e.before),
+                after=balance(e.after),
+            )
+            for e in effects
+        ],
+        references_matched=matched,
+    )
+
+
+@router.post("/imports/{batch_id}/corrections")
+def accept_corrections(
+    ctx: ContextDep, request: Request, batch_id: int, body: AcceptIn
+) -> ImportOut:
+    """Accept corrections that were left alone when this file was imported."""
+    batch = service.accept_corrections(ctx, request.app.state.settings, batch_id, body.acceptance())
     return batches_out(ctx, [batch])[0]
 
 

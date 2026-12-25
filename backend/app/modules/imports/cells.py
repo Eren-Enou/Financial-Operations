@@ -134,7 +134,10 @@ class RowReader:
             return None
         return value
 
-    def amount(self, field: str, currency: str | None, *, required: bool = False) -> int | None:
+    def amount(
+        self, field: str, currency: str | None, *, required: bool = False, signed: bool = False
+    ) -> int | None:
+        """Exact minor units. Only a balance may be zero or below (`signed`)."""
         value = self._cell(field)
         label = self._label(field)
         if not value:
@@ -152,7 +155,7 @@ class RowReader:
         except AmountError as error:
             self.error(field, error.code, f"{label}: {error.message}")
             return None
-        if minor <= 0:
+        if minor <= 0 and not signed:
             self.error(field, "not_positive", f"{label} must be greater than zero, not {value!r}.")
             return None
         return minor

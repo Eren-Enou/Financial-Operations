@@ -1,0 +1,8 @@
+customer_id,customer_name,report_date,currency,current,days_1_30,days_31_60,days_61_90,days_over_90,total
+C-1001,Birch Lane Cafe,2026-12-31,USD,0.00,500.00,0.00,0.00,0.00,500.00
+C-1002,Copperfield Dental,2026-12-31,USD,"1,800.00",0.00,675.25,0.00,0.00,"2,475.25"
+C-1030,"Delta Ridge Builders, Inc.",2026-12-31,USD,0.00,0.00,0.00,3000.00,3000.00,6000.00
+C-1004,Evergreen Property Group,2026-12-31,USD,1000.00,980.00,0.00,0.00,0.00,1980.00
+C-1005,Foxglove Florist,2026-12-31,USD,0.00,420.00,0.00,0.00,0.00,420.00
+C-1007,Hawthorn Upholstery,2026-12-31,USD,260.00,0.00,0.00,0.00,0.00,260.00
+TOTAL,,2026-12-31,USD,3060.00,1900.00,675.25,3000.00,3000.00,"11,635.25"

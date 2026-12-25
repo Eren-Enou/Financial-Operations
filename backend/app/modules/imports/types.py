@@ -31,6 +31,7 @@ class RowStatus(StrEnum):
     REJECTED = "rejected"  # Can't be imported as it is.
     CONFLICT = "conflict"  # Disagrees with a record that was imported before.
     ALREADY_IMPORTED = "already_imported"  # Matches one. Nothing to do.
+    CORRECTED = "corrected"  # Was a conflict, and a person accepted the change.
 
 
 class Severity(StrEnum):

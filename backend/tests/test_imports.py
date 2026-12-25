@@ -94,7 +94,7 @@ def test_same_preview_commits_once(api: Api) -> None:
 def test_overlapping_file_adds_only_what_is_new(sample_api: Api) -> None:
     content = (SAMPLES / "invoices.csv").read_text()
     batch = sample_api.upload(
-        "invoices", content + "INV-3000,C-1001,2026-12-15,2027-01-14,50.00,USD,\n"
+        "invoices", content + "INV-3000,C-1001,2026-12-15,2027-01-14,50.00,USD,,\n"
     )
     assert not batch["is_duplicate"]
     assert (batch["already_imported_rows"], batch["accepted_rows"]) == (11, 1)
@@ -270,6 +270,7 @@ def test_common_header_names_are_recognized(api: Api) -> None:
         "amount": "Total",
         "currency": None,
         "memo": None,
+        "void_date": None,
     }
     assert "currency_assumed" in {notice["code"] for notice in batch["notices"]}
 

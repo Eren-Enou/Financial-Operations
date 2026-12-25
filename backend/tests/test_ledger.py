@@ -1,5 +1,6 @@
 """The calculations by themselves, against figures worked out by hand."""
 
+from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
@@ -174,6 +175,31 @@ def test_currencies_are_never_added_together() -> None:
     assert {c: t.outstanding for c, t in ledger.totals.items()} == {"USD": 100_00, "CAD": 70_00}
 
 
+def test_reversed_payment_counts_until_the_day_before() -> None:
+    paid = replace(settlement(1, 100, date(2026, 2, 1)), reversed_on=date(2026, 3, 1))
+    line = allocation(1, 100, on=date(2026, 2, 1))
+    facts = ([invoice(1, 100, date(2026, 1, 1))], [paid], [line])
+    assert only(build_ledger(date(2026, 2, 28), *facts)).outstanding == 0
+    after = build_ledger(date(2026, 3, 1), *facts)
+    assert only(after).outstanding == 100
+    assert after.settlements == ()
+    assert [line.counted for line in only(after).lines] == [False]
+
+
+def test_payment_of_a_voided_invoice_is_unapplied_again() -> None:
+    void = replace(invoice(1, 100, date(2026, 1, 1)), reversed_on=date(2026, 3, 1))
+    facts = ([void], [settlement(1, 100, date(2026, 2, 1))], [allocation(1, 100)])
+    after = build_ledger(date(2026, 3, 1), *facts)
+    assert after.invoices == ()
+    assert after.totals["USD"].unapplied_payments == 100
+    assert after.totals["USD"].net == -100
+
+
+def test_void_dated_like_the_invoice_means_that_it_never_counted() -> None:
+    void = replace(invoice(1, 100, date(2026, 1, 1)), reversed_on=date(2026, 1, 1))
+    assert build_ledger(date(2026, 1, 1), [void], [], []).totals == {}
+
+
 days = st.dates(date(2026, 1, 1), date(2026, 12, 31))
 amounts = st.integers(1, 50_000)
 kinds = st.sampled_from([PAYMENT, CREDIT])
@@ -191,6 +217,15 @@ def books(draw: st.DrawFn):  # type: ignore[no-untyped-def]
         settlement(i, draw(amounts), draw(days), draw(kinds), c, currencies[c])
         for i, c in enumerate(draw(st.lists(st.sampled_from([1, 2, 3]), max_size=6)), 1)
     ]  # fmt: skip
+    # Voided and reversed on any day from their own on.
+    invoices = [
+        replace(i, reversed_on=draw(st.none() | st.dates(i.issued_on, date(2026, 12, 31))))
+        for i in invoices
+    ]
+    settlements = [
+        replace(s, reversed_on=draw(st.none() | st.dates(s.dated_on, date(2026, 12, 31))))
+        for s in settlements
+    ]
     lines = []
     for item in settlements:
         own = [i.id for i in invoices if i.customer_id == item.customer_id]
@@ -202,15 +237,25 @@ def books(draw: st.DrawFn):  # type: ignore[no-untyped-def]
     return invoices, settlements, lines
 
 
+def counts(start: date, reversed_on: date | None, as_of: date) -> bool:
+    return start <= as_of and (reversed_on is None or as_of < reversed_on)
+
+
 @given(books(), days)
 def test_positions_always_tie_out_to_the_source_documents(data, as_of: date) -> None:  # type: ignore[no-untyped-def]
     invoices, settlements, lines = data
     ledger = build_ledger(as_of, invoices, settlements, lines)
 
     for currency, total in ledger.totals.items():
-        documents = (
-            sum(i.amount for i in invoices if i.currency == currency and i.issued_on <= as_of)
-        ) - sum(s.amount for s in settlements if s.currency == currency and s.dated_on <= as_of)
+        documents = sum(
+            i.amount
+            for i in invoices
+            if i.currency == currency and counts(i.issued_on, i.reversed_on, as_of)
+        ) - sum(
+            s.amount
+            for s in settlements
+            if s.currency == currency and counts(s.dated_on, s.reversed_on, as_of)
+        )
         assert total.net == documents
         assert total.difference == 0
         assert sum(total.buckets.values()) == total.outstanding

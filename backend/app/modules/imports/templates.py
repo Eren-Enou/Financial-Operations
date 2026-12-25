@@ -17,7 +17,7 @@ class Column:
 
 @dataclass(frozen=True, slots=True)
 class Template:
-    record_type: RecordType
+    record_type: str
     label: str
     description: str
     columns: tuple[Column, ...]
@@ -40,6 +40,17 @@ _CURRENCY = Column(
     "Three-letter code such as USD. When blank, the organization's currency is used and noted.",
     ("currency_code", "ccy"),
 )
+
+
+def _reversal_column(name: str, label: str, record: str, *aliases: str) -> Column:
+    return Column(
+        name,
+        label,
+        False,
+        f"The day on which the {record} was voided or reversed. It counts until the day before. "
+        f"Use the {record}'s own date if it never counted. Leave blank if it is valid.",
+        aliases,
+    )
 
 
 def _applied_columns(record: str) -> tuple[Column, ...]:
@@ -144,6 +155,9 @@ TEMPLATES: dict[RecordType, Template] = {
             ),
             _CURRENCY,
             Column("memo", "Memo", False, "Free text.", ("description", "notes", "po_number")),
+            _reversal_column(
+                "void_date", "Void date", "invoice", "voided_on", "date_voided", "cancelled_on"
+            ),
         ),
     ),
     RecordType.PAYMENTS: Template(
@@ -192,6 +206,15 @@ TEMPLATES: dict[RecordType, Template] = {
                 ("reference_no", "reference_number", "ref", "check_no", "check_number", "memo"),
             ),
             *_applied_columns("payment"),
+            _reversal_column(
+                "reversal_date",
+                "Reversal date",
+                "payment",
+                "reversed_on",
+                "date_reversed",
+                "returned_on",
+                "void_date",
+            ),
         ),
     ),
     RecordType.CREDITS: Template(
@@ -226,6 +249,7 @@ TEMPLATES: dict[RecordType, Template] = {
                 "reason", "Reason", False, "Why it was issued.", ("description", "memo", "notes")
             ),
             *_applied_columns("credit"),
+            _reversal_column("void_date", "Void date", "credit", "voided_on", "date_voided"),
         ),
     ),
 }
@@ -235,12 +259,12 @@ def _key(header: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", header.casefold()).strip("_")
 
 
-def suggest_mapping(record_type: RecordType, headers: list[str]) -> dict[str, str | None]:
+def suggest_mapping(template: Template, headers: list[str]) -> dict[str, str | None]:
     """Match file headers to template fields by name. Each header is suggested at most once."""
     by_key = {_key(header): header for header in reversed(headers)}
     used: set[str] = set()
     mapping: dict[str, str | None] = {}
-    columns = TEMPLATES[record_type].columns
+    columns = template.columns
     # Exact names win over aliases, whatever the order of the fields.
     for column in columns:
         header = by_key.get(column.name)

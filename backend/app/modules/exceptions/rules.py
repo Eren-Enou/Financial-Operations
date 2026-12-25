@@ -2,6 +2,9 @@
 
 A rule reads the ledger and reports. It never deletes, merges or corrects a record.
 
+A fingerprint names what a finding is about, not the evidence for it. A third copy of a
+duplicate invoice belongs to the same problem, so it must not start a new history.
+
 `confirmed` means that the records themselves prove the condition, such as arithmetic that
 doesn't add up. `potential` means that the records look wrong and a person has to judge.
 """
@@ -14,6 +17,7 @@ from datetime import date
 from enum import StrEnum
 
 from app.modules.receivables.ledger import (
+    AllocationFact,
     Bucket,
     InvoiceFact,
     Ledger,
@@ -45,7 +49,7 @@ class RuleSettings:
 @dataclass(frozen=True, slots=True)
 class Finding:
     rule_id: str
-    fingerprint: str  # Rule plus records, so the same finding is recognized next time.
+    fingerprint: str  # Names the problem, so it's recognized next time.
     title: str
     explanation: str
     severity: Severity
@@ -80,7 +84,7 @@ def _duplicate_invoices(ledger: Ledger, _settings: RuleSettings) -> Iterator[Fin
     invoices = [position.invoice for position in ledger.invoices]
     reported: set[tuple[int, ...]] = set()
 
-    def finding(group: list[InvoiceFact], basis: str, why: str, severity: Severity) -> Finding:
+    def finding(group: list[InvoiceFact], identity: str, why: str, severity: Severity) -> Finding:
         ids = tuple(sorted(invoice.id for invoice in group))
         currency = group[0].currency
         # If all but the largest are copies, this much is overstated.
@@ -91,7 +95,7 @@ def _duplicate_invoices(ledger: Ledger, _settings: RuleSettings) -> Iterator[Fin
         )
         return Finding(
             rule_id="AR-DUP-INV",
-            fingerprint=f"AR-DUP-INV:{basis}:{'-'.join(map(str, ids))}",
+            fingerprint=f"AR-DUP-INV:{identity}",
             title=f"Possible duplicate invoice {numbers}",
             explanation=(
                 f"{len(group)} invoices for this customer {why}: {details}. If they are copies, "
@@ -109,20 +113,21 @@ def _duplicate_invoices(ledger: Ledger, _settings: RuleSettings) -> Iterator[Fin
     by_number: dict[tuple[int, str, str], list[InvoiceFact]] = defaultdict(list)
     for invoice in invoices:
         by_number[(invoice.customer_id, invoice.number_key, invoice.currency)].append(invoice)
-    for group in by_number.values():
+    for (customer_id, number, currency), group in by_number.items():
         if len(group) > 1:
             reported.add(tuple(sorted(invoice.id for invoice in group)))
-            yield finding(group, "number", "share the same number", Severity.HIGH)
+            identity = f"number:{customer_id}:{currency}:{number}"
+            yield finding(group, identity, "share the same number", Severity.HIGH)
 
     by_content: dict[tuple[int, date, int, str], list[InvoiceFact]] = defaultdict(list)
     for invoice in invoices:
         key = (invoice.customer_id, invoice.issued_on, invoice.amount, invoice.currency)
         by_content[key].append(invoice)
-    for group in by_content.values():
+    for (customer_id, issued_on, amount, currency), group in by_content.items():
         if len(group) > 1 and tuple(sorted(i.id for i in group)) not in reported:
             yield finding(
                 group,
-                "amount-date",
+                f"amount-date:{customer_id}:{currency}:{issued_on}:{amount}",
                 "have the same date and amount under different numbers",
                 Severity.MEDIUM,
             )
@@ -145,16 +150,18 @@ def _duplicate_payments(ledger: Ledger, settings: RuleSettings) -> Iterator[Find
     window = settings.duplicate_payment_window_days
     for (customer_id, amount, currency), payments in groups.items():
         payments.sort(key=lambda p: (p.dated_on, p.id))
-        clusters: dict[tuple[int, ...], tuple[list[SettlementFact], str, Severity]] = {}
+        clusters: dict[tuple[int, ...], tuple[list[SettlementFact], str, str, Severity]] = {}
+        prefix = f"{customer_id}:{currency}:{amount}"
 
         by_reference: dict[str, list[SettlementFact]] = defaultdict(list)
         for payment in payments:
             if key := _reference_key(payment.reference):
                 by_reference[key].append(payment)
-        for same in by_reference.values():
+        for key, same in by_reference.items():
             if len(same) > 1:
                 why = f"with the same reference ({same[0].reference})"
-                clusters[tuple(p.id for p in same)] = (same, why, Severity.HIGH)
+                identity = f"reference:{prefix}:{key}"
+                clusters[tuple(p.id for p in same)] = (same, identity, why, Severity.HIGH)
 
         runs = [[payments[0]]]
         for payment in payments[1:]:
@@ -165,9 +172,10 @@ def _duplicate_payments(ledger: Ledger, settings: RuleSettings) -> Iterator[Find
         for run in runs:
             if len(run) > 1:
                 why = f"within {_days(window)} of each other"
-                clusters.setdefault(tuple(p.id for p in run), (run, why, Severity.MEDIUM))
+                identity = f"near:{prefix}:{min(p.id for p in run)}"
+                clusters.setdefault(tuple(p.id for p in run), (run, identity, why, Severity.MEDIUM))
 
-        for ids, (cluster, why, severity) in clusters.items():
+        for ids, (cluster, identity, why, severity) in clusters.items():
             at_risk = amount * (len(cluster) - 1)
             details = "; ".join(
                 f"{p.external_id} on {p.dated_on}"
@@ -176,7 +184,7 @@ def _duplicate_payments(ledger: Ledger, settings: RuleSettings) -> Iterator[Find
             )
             yield Finding(
                 rule_id="AR-DUP-PMT",
-                fingerprint=f"AR-DUP-PMT:{'-'.join(map(str, sorted(ids)))}",
+                fingerprint=f"AR-DUP-PMT:{identity}",
                 title=f"Possible duplicate payment {_listed([p.external_id for p in cluster])}",
                 explanation=(
                     f"{len(cluster)} payments of {display(amount, currency)} from this customer "
@@ -369,19 +377,23 @@ def _inconsistent_allocations(ledger: Ledger, _settings: RuleSettings) -> Iterat
                     *(("invoice", invoice_id) for invoice_id in sorted(invoices)),
                 ),
             )
+        unmatched: dict[str, list[AllocationFact]] = defaultdict(list)
         for line in settled.lines:
-            allocation = line.allocation
-            if allocation.invoice_id is not None or allocation.unresolved_reason is None:
-                continue
+            if line.allocation.invoice_id is None:
+                unmatched[line.allocation.invoice_reference.casefold()].append(line.allocation)
+        for reference, allocations in unmatched.items():
+            allocation = allocations[0]
+            amount = sum(a.amount for a in allocations)
+            assert allocation.unresolved_reason is not None
             yield Finding(
                 rule_id="AR-ALLOC",
-                fingerprint=f"AR-ALLOC:unmatched:{allocation.id}",
+                fingerprint=f"AR-ALLOC:unmatched:{item.kind}:{item.id}:{reference}",
                 title=(
                     f"{name} refers to invoice {allocation.invoice_reference}, "
                     "which can't be matched"
                 ),
                 explanation=(
-                    f"{display(allocation.amount, item.currency)} of {name} is applied to invoice "
+                    f"{display(amount, item.currency)} of {name} is applied to invoice "
                     f"{allocation.invoice_reference} in the source, but "
                     f"{_UNMATCHED[allocation.unresolved_reason]}. The amount is counted as "
                     "unapplied until this is cleared up."
@@ -389,7 +401,7 @@ def _inconsistent_allocations(ledger: Ledger, _settings: RuleSettings) -> Iterat
                 severity=Severity.HIGH,
                 classification=Classification.CONFIRMED,
                 customer_id=item.customer_id,
-                amount=allocation.amount,
+                amount=amount,
                 currency=item.currency,
                 records=((item.kind.value, item.id),),
             )

@@ -8,14 +8,23 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings
 from app.db import make_engine, make_session_factory, scope_to
 from app.demo import dataset
+from app.modules.exceptions import changes
 from app.modules.exceptions import service as exceptions
 from app.modules.exceptions.models import FinancialException
 from app.modules.identity.context import Context
 from app.modules.identity.models import Membership, Organization, User
 from app.modules.imports import service as imports
+from app.modules.imports.models import ImportBatch
 from app.modules.imports.types import DateFormat, RecordType
+from app.modules.receivables.ledger import Bucket
+from app.modules.receivables.loading import load_ledger
+from app.modules.reconciliation import service as reconciliation
+from app.modules.reconciliation.report import AgedBy, Basis
 from app.modules.records.models import Customer
 from app.modules.workflow import api as workflow
+
+# Customers that the demo's aging report shows differently. See dataset.aging_report.
+AGING_EDITS = ("CUST-004", "CUST-011", "CUST-014", "CUST-016")
 
 
 def seed_if_empty(settings: Settings, today: date | None = None) -> str:
@@ -25,7 +34,7 @@ def seed_if_empty(settings: Settings, today: date | None = None) -> str:
         with factory() as session:
             if session.scalar(select(Organization.id).limit(1)) is not None:
                 return "The database already has data, so the demo data wasn't added."
-        _seed(factory, settings, today or date.today())
+        _seed(factory, settings, today or settings.current_date())
         return "Added synthetic demo data for two organizations."
     finally:
         engine.dispose()
@@ -61,9 +70,19 @@ def _seed(factory: sessionmaker[Session], settings: Settings, today: date) -> No
     ]
     with factory() as session:
         scope_to(session, main.id)
-        ctx = Context(session, main, dana, "Bookkeeper")
-        _import(ctx, settings, files, today)
+        # The books up to a month ago, reviewed by Dana then. What came since is news.
+        earlier = Context(session, main, dana, "Bookkeeper", today - timedelta(days=30))
+        _import(earlier, settings, files[:3])
+        _review(earlier)
+        ctx = Context(session, main, dana, "Bookkeeper", today)
+        _import(ctx, settings, files[3:])
         _add_work(ctx, today, marcus.id, priya.id)
+        _reconcile(ctx, settings)
+        # Left as a preview, so that there are corrections to review.
+        _preview(
+            ctx, settings, RecordType.INVOICES, "invoices-corrected.csv", dataset.INVOICE_HEAD,
+            dataset.corrections(data),
+        )  # fmt: skip
     small_files = [
         (RecordType.CUSTOMERS, "customers.csv", dataset.CUSTOMER_HEAD, dataset.SMALL_CUSTOMERS),
         (
@@ -75,25 +94,68 @@ def _seed(factory: sessionmaker[Session], settings: Settings, today: date) -> No
     ]
     with factory() as session:
         scope_to(session, small.id)
-        _import(Context(session, small, dana, "Bookkeeper"), settings, small_files, today)
+        _import(Context(session, small, dana, "Bookkeeper", today), settings, small_files)
 
 
 def _import(
     ctx: Context,
     settings: Settings,
     files: list[tuple[RecordType, str, dataset.Row, list[dataset.Row]]],
-    today: date,
 ) -> None:
     for record_type, filename, head, rows in files:
-        batch = imports.create_preview(
-            ctx,
-            settings,
-            filename=filename,
-            content=dataset.to_csv(head, rows),
-            record_type=record_type,
+        batch = _preview(ctx, settings, record_type, filename, head, rows)
+        imports.commit(ctx, settings, batch.id)
+
+
+def _preview(
+    ctx: Context,
+    settings: Settings,
+    record_type: RecordType,
+    filename: str,
+    head: dataset.Row,
+    rows: list[dataset.Row],
+) -> ImportBatch:
+    return imports.create_preview(
+        ctx,
+        settings,
+        filename=filename,
+        content=dataset.to_csv(head, rows),
+        record_type=record_type,
+        date_format=DateFormat.ISO,
+    )
+
+
+def _review(ctx: Context) -> None:
+    run = exceptions.latest_run(ctx.session)
+    assert run is not None
+    changes.add_checkpoint(ctx, run.id, "Month-end review")
+    ctx.session.commit()
+
+
+def _reconcile(ctx: Context, settings: Settings) -> None:
+    ledger = load_ledger(ctx.session, ctx.today)
+    balances = {}
+    for customer in ctx.session.scalars(select(Customer).order_by(Customer.code)):
+        totals = ledger.by_customer.get(customer.id, {}).get("USD")
+        if totals is None or (not totals.outstanding and customer.code not in AGING_EDITS):
+            continue
+        aged = [totals.buckets[bucket] for bucket in Bucket if bucket is not Bucket.NO_DUE_DATE]
+        balances[customer.code] = (customer.name, aged)
+    reconciliation.import_report(
+        ctx,
+        settings,
+        reconciliation.ReportRequest(
+            filename="aging-summary.csv",
+            content=dataset.to_csv(dataset.AGING_HEAD, dataset.aging_report(balances, ctx.today)),
+            as_of=ctx.today,
+            currency="USD",
+            basis=Basis.OPEN_INVOICES,
+            aged_by=AgedBy.DUE_DATE,
             date_format=DateFormat.ISO,
-        )
-        imports.commit(ctx, settings, batch.id, as_of=today)
+            mapping=None,
+        ),
+    )
+    ctx.session.commit()
 
 
 def _add_work(ctx: Context, today: date, controller: int, receivables: int) -> None:

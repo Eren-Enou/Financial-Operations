@@ -8,6 +8,7 @@ stays when sign-in replaces the headers.
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date
 from typing import Annotated
 
 from fastapi import Depends, Header, Request
@@ -25,6 +26,7 @@ class Context:
     org: Organization
     user: User
     role: str
+    today: date
 
 
 def get_context(
@@ -54,7 +56,13 @@ def get_context(
             )
         membership, org, user = row
         scope_to(session, org.id)
-        yield Context(session=session, org=org, user=user, role=membership.role)
+        yield Context(
+            session=session,
+            org=org,
+            user=user,
+            role=membership.role,
+            today=request.app.state.settings.current_date(),
+        )
 
 
 ContextDep = Annotated[Context, Depends(get_context)]

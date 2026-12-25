@@ -1,0 +1,6 @@
+invoice_number,customer_id,invoice_date,due_date,amount,currency,memo,void_date
+INV-2003,C-1002,2026-12-10,2027-01-09,1800.00,USD,Quarterly service plan,
+INV-2004,C-1002,2026-10-20,2026-11-19,675.25,USD,Equipment repair,
+INV-2007,C-1004,2026-12-01,2026-12-16,980.00,USD,Lobby maintenance,
+INV-2008,C-1005,2026-11-20,2026-12-20,420.00,USD,Holiday arrangement stands,
+INV-2008,C-1005,2026-11-20,2026-12-20,420.00,USD,Holiday arrangement stands,2026-11-20

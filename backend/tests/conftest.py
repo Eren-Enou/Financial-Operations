@@ -1,6 +1,7 @@
 import shutil
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +18,12 @@ from app.models import Membership, Organization, User
 SAMPLES = REPO_DIR / "samples"
 
 
-def _settings(path: Path) -> Settings:
-    return Settings(environment="test", database_url=f"sqlite:///{path.as_posix()}")
+# "Today" in every test, so that a check as of this date is a live one.
+TODAY = date(2026, 12, 31)
+
+
+def _settings(path: Path, today: date = TODAY) -> Settings:
+    return Settings(environment="test", database_url=f"sqlite:///{path.as_posix()}", today=today)
 
 
 @pytest.fixture(scope="session")
@@ -47,6 +52,15 @@ def migrated_database(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return path
 
 
+def _acceptance(proposals: list[Any] | None, reason: str = "Fixed in the source.") -> Any:
+    if not proposals:
+        return None
+    return {
+        "corrections": [{"key": p["key"], "digest": p["digest"]} for p in proposals],
+        "reason": reason,
+    }
+
+
 @dataclass
 class Workspace:
     """Two organizations. Ada works in both, Ben only in the first, Cleo only in the second."""
@@ -58,6 +72,9 @@ class Workspace:
     ada: int = 1
     ben: int = 2
     cleo: int = 3
+
+    def set_today(self, day: str) -> None:
+        self.client.app.state.settings.today = date.fromisoformat(day)  # type: ignore[attr-defined]
 
 
 def _open_copy(template: Path, path: Path) -> Iterator[Workspace]:
@@ -116,11 +133,41 @@ class Api:
             data={"record_type": record_type, "date_format": date_format},
         )
 
-    def commit(self, batch: Any, expect: int = 200) -> Any:
-        return self.post(f"/imports/{batch['id']}/commit", expect=expect)
+    def commit(self, batch: Any, expect: int = 200, accept: Any = None) -> Any:
+        """`accept` is a list of proposals to accept with the import."""
+        return self.post(f"/imports/{batch['id']}/commit", _acceptance(accept), expect)
+
+    def proposals(self, batch: Any) -> list[Any]:
+        return self.get(f"/imports/{batch['id']}/corrections")
+
+    def correct(self, record_type: str, content: str | bytes) -> Any:
+        """Upload a file and accept every correction that it proposes."""
+        batch = self.upload(record_type, content)
+        proposals = self.proposals(batch)
+        assert proposals, "The file proposes no correction."
+        return self.commit(batch, accept=proposals)
 
     def load(self, record_type: str, content: str | bytes) -> Any:
         return self.commit(self.upload(record_type, content))
+
+    def reconcile(
+        self,
+        content: str | bytes,
+        *,
+        as_of: str = "2026-12-31",
+        currency: str = "USD",
+        basis: str = "open_invoices",
+        expect: int = 201,
+        **more: str,
+    ) -> Any:
+        data = content.encode() if isinstance(content, str) else content
+        return self.request(
+            "POST",
+            "/reconciliation/reports",
+            expect,
+            files={"file": ("aging.csv", data, "text/csv")},
+            data={"as_of": as_of, "currency": currency, "basis": basis, **more},
+        )
 
     def rows(self, batch: Any, **params: Any) -> list[Any]:
         return self.get(f"/imports/{batch['id']}/rows", **params)["rows"]

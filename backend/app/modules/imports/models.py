@@ -52,6 +52,7 @@ class ImportBatch(OrgScoped, Base):
     conflict_rows: Mapped[int] = mapped_column(default=0)
     already_imported_rows: Mapped[int] = mapped_column(default=0)
     warning_rows: Mapped[int] = mapped_column(default=0)
+    corrected_rows: Mapped[int] = mapped_column(default=0, server_default="0")
     created_by_id: Mapped[int] = mapped_column(BigId)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
     committed_by_id: Mapped[int | None] = mapped_column(BigId)

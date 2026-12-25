@@ -18,7 +18,7 @@ def number_key(number: str) -> str:
 
 @dataclass(slots=True)
 class InvoiceIndex:
-    _by_customer: dict[tuple[int, str], list[tuple[int, str]]] = field(
+    _by_customer: dict[tuple[int, str], list[tuple[int, str, bool]]] = field(
         default_factory=lambda: defaultdict(list)
     )
     _numbers: set[str] = field(default_factory=set)
@@ -27,38 +27,55 @@ class InvoiceIndex:
     def load(cls, session: Session) -> "InvoiceIndex":
         index = cls()
         for row in session.execute(
-            select(Invoice.id, Invoice.customer_id, Invoice.number, Invoice.currency)
+            select(
+                Invoice.id,
+                Invoice.customer_id,
+                Invoice.number,
+                Invoice.currency,
+                Invoice.reversed_on,
+            )
         ):
             key = row.number.casefold()
-            index._by_customer[(row.customer_id, key)].append((row.id, row.currency))
+            index._by_customer[(row.customer_id, key)].append(
+                (row.id, row.currency, row.reversed_on is not None)
+            )
             index._numbers.add(key)
         return index
 
     def resolve(
         self, customer_id: int, currency: str, reference: str
     ) -> tuple[int | None, UnresolvedReason | None]:
-        """Match only what is certain: one invoice, same customer, same number, same currency."""
+        """Match only what is certain: one invoice, same customer, same number, same currency.
+
+        A voided invoice gives way to a valid one with its number, and counts only when it's
+        the only one.
+        """
         key = reference.casefold()
-        candidates = self._by_customer.get((customer_id, key), [])
+        everything = self._by_customer.get((customer_id, key), [])
+        candidates = [c for c in everything if not c[2]] or everything
         if len(candidates) > 1:
             return None, UnresolvedReason.AMBIGUOUS
         if not candidates:
             if key in self._numbers:
                 return None, UnresolvedReason.OTHER_CUSTOMER
             return None, UnresolvedReason.INVOICE_NOT_FOUND
-        invoice_id, invoice_currency = candidates[0]
+        invoice_id, invoice_currency, _ = candidates[0]
         if invoice_currency != currency:
             return None, UnresolvedReason.CURRENCY_MISMATCH
         return invoice_id, None
 
 
 def link_pending_allocations(session: Session) -> list[Allocation]:
-    """Retry references that had no match, after new invoices arrive.
+    """Retry references that had no match, after invoices arrive or are corrected.
 
     Payments are often imported before their invoices. The source named the invoice all along,
     so this completes a reference and changes no imported value. Returns what was linked.
     """
-    pending = session.scalars(select(Allocation).where(Allocation.invoice_id.is_(None))).all()
+    pending = session.scalars(
+        select(Allocation).where(
+            Allocation.invoice_id.is_(None), Allocation.retired_by_id.is_(None)
+        )
+    ).all()
     if not pending:
         return []
     owners: dict[tuple[str, int], tuple[int, str]] = {}

@@ -17,6 +17,7 @@ Row = list[str]
 CUSTOMER_HEAD = ["customer_id", "customer_name", "email", "phone", "payment_terms_days"]
 INVOICE_HEAD = [
     "invoice_number", "customer_id", "invoice_date", "due_date", "amount", "currency", "memo",
+    "void_date",
 ]  # fmt: skip
 _APPLIED = ["invoice_number", "applied_amount", "applied_date"]
 PAYMENT_HEAD = [
@@ -92,7 +93,7 @@ def build(today: date) -> Dataset:
         due = issued + timedelta(days=terms)
         data.invoices[issued > split].append(
             [f"INV-{number}", code, issued.isoformat(), due.isoformat(),
-             to_text(amount, "USD"), "USD", rng.choice(_MEMOS)]
+             to_text(amount, "USD"), "USD", rng.choice(_MEMOS), ""]
         )  # fmt: skip
         if delay is None and rng.random() < 0.8:
             continue
@@ -110,18 +111,36 @@ def build(today: date) -> Dataset:
 
     # Situations that the exception rules should find.
     recent_invoices, recent_payments = data.invoices[1], data.payments[1]
-    twin = ["INV-10990", "CUST-004", ago(24), ago(-21), "1284.60", "USD", "Print run, spring"]
+    twin = ["INV-10990", "CUST-004", ago(24), ago(-21), "1284.60", "USD", "Print run, spring", ""]
     recent_invoices += [
         twin,
         list(twin),  # The same invoice entered twice.
-        ["INV-10991", "CUST-012", ago(18), ago(-12), "935.00", "USD", "Marquee hire"],
-        ["INV-10992", "CUST-012", ago(18), ago(-12), "935.00", "USD", "Marquee hire"],
-        ["INV-10993", "CUST-016", ago(21), "", "2140.00", "USD", "Gutter repairs"],  # No due date.
-        ["INV-10994", "CUST-007", ago(16), ago(-44), "600.00", "USD", "Site survey"],
-        ["INV-10995", "CUST-013", ago(12), ago(-33), "1875.50", "CAD", "Keg cleaning, Vancouver"],
+        ["INV-10991", "CUST-012", ago(18), ago(-12), "935.00", "USD", "Marquee hire", ""],
+        ["INV-10992", "CUST-012", ago(18), ago(-12), "935.00", "USD", "Marquee hire", ""],
+        [
+            "INV-10993",
+            "CUST-016",
+            ago(21),
+            "",
+            "2140.00",
+            "USD",
+            "Gutter repairs",
+            "",
+        ],  # No due date.
+        ["INV-10994", "CUST-007", ago(16), ago(-44), "600.00", "USD", "Site survey", ""],
+        [
+            "INV-10995",
+            "CUST-013",
+            ago(12),
+            ago(-33),
+            "1875.50",
+            "CAD",
+            "Keg cleaning, Vancouver",
+            "",
+        ],
         # Rows that can't be imported.
-        ["INV-10996", "CUST-099", ago(10), ago(-20), "410.00", "USD", "Unknown customer"],
-        ["INV-10997", "CUST-002", ago(9), ago(-21), "", "USD", "Amount left blank"],
+        ["INV-10996", "CUST-099", ago(10), ago(-20), "410.00", "USD", "Unknown customer", ""],
+        ["INV-10997", "CUST-002", ago(9), ago(-21), "", "USD", "Amount left blank", ""],
     ]
 
     def pay(id: str, code: str, days: int, amount: str, how: str, ref: str, *to: str) -> Row:
@@ -144,6 +163,47 @@ def build(today: date) -> Dataset:
     return data
 
 
+def corrections(data: Dataset) -> list[Row]:
+    """A newer export of three invoices: one amount, one due date, and one voided copy."""
+    recent = {row[0]: row for row in data.invoices[1]}
+    amount = [*recent["INV-10992"]]
+    amount[4] = "953.00"
+    due = [*recent["INV-10993"]]
+    due[3] = (date.fromisoformat(due[2]) + timedelta(days=60)).isoformat()
+    twin = recent["INV-10990"]
+    # Voided from its own date: the second copy was entered by mistake and never counted.
+    return [amount, due, twin, [*twin[:-1], twin[2]]]
+
+
+AGING_HEAD = [
+    "customer_id", "customer_name", "report_date", "currency", "current", "days_1_30",
+    "days_31_60", "days_61_90", "days_over_90", "total",
+]  # fmt: skip
+
+
+def aging_report(balances: dict[str, tuple[str, list[int]]], today: date) -> list[Row]:
+    """Another system's aging report: mostly the same balances, and a few that differ.
+
+    `balances` holds each customer's name and aging buckets, in cents.
+    """
+    changed = {code: (name, [*buckets]) for code, (name, buckets) in balances.items()}
+    # The accounting system has INV-10990 once, takes off a payment that isn't applied here,
+    # and knows CUST-011 under another ID.
+    changed["CUST-004"][1][0] -= 128460
+    changed["CUST-014"][1][-1] -= 150000
+    changed["CUST-111"] = changed.pop("CUST-011")
+    changed["CUST-031"] = ("Silverbirch Cabinetry", [41000, 0, 0, 0, 0])
+    changed.pop("CUST-016")
+
+    def row(code: str, name: str, buckets: list[int]) -> Row:
+        cells = [to_text(cents, "USD") for cents in (*buckets, sum(buckets))]
+        return [code, name, today.isoformat(), "USD", *cells]
+
+    rows = [row(code, name, buckets) for code, (name, buckets) in sorted(changed.items())]
+    sums = [sum(column) for column in zip(*(b for _, b in changed.values()), strict=True)]
+    return [*rows, row("TOTAL", "", sums)]
+
+
 SMALL_CUSTOMERS = [
     ["J-01", "Saltmarsh Surf School", "books@saltmarsh.example.com", "555-0301", "30"],
     ["J-02", "Tamarind Kitchen", "office@tamarind.example.com", "555-0302", "15"],
@@ -158,7 +218,7 @@ def small_invoices(today: date) -> list[Row]:
         return (today - timedelta(days=days)).isoformat()
 
     return [
-        ["A-100", "J-01", ago(70), ago(40), "1450.00", "USD", "Board storage"],
-        ["A-101", "J-02", ago(25), ago(10), "320.75", "USD", "Menu printing"],
-        ["A-102", "J-03", ago(5), ago(-25), "88.00", "USD", "Kiln inspection"],
+        ["A-100", "J-01", ago(70), ago(40), "1450.00", "USD", "Board storage", ""],
+        ["A-101", "J-02", ago(25), ago(10), "320.75", "USD", "Menu printing", ""],
+        ["A-102", "J-03", ago(5), ago(-25), "88.00", "USD", "Kiln inspection", ""],
     ]

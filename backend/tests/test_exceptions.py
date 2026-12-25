@@ -201,10 +201,92 @@ def test_paid_invoice_is_marked_as_no_longer_detected_but_not_closed(sample_api:
     assert "from USD 500.00 to USD 300.00" in now["events"][-1]["note"]
 
     sample_api.load("payments", PAYMENT_HEAD + "P10,C-1001,2026-12-31,300.00,y,INV-2002,300.00,\n")
-    assert detect(sample_api)["cleared_count"] >= 1
+    # The import checks the records itself.
+    assert sample_api.get("/exceptions")["last_run"]["cleared_count"] == 1
     now = sample_api.get(f"/exceptions/{exception['id']}")
     assert (now["status"], now["is_current"], now["events"][-1]["kind"]) == (
         "open",
         False,
         "cleared",
     )
+
+
+def only(api: Api, rule_id: str) -> dict:
+    (found,) = [e for e in api.get("/exceptions")["rows"] if e["rule_id"] == rule_id]
+    return found
+
+
+OVERDUE = INVOICE_HEAD + "I1,C1,2026-11-01,2026-12-01,100.00,USD\n"
+
+
+def test_a_check_for_another_date_leaves_todays_exceptions_alone(api: Api) -> None:
+    api.load("customers", CUSTOMERS)
+    api.load("invoices", OVERDUE)
+    before = api.get("/exceptions")
+    for day in ("2026-11-15", "2027-03-01"):  # Not due yet, and later than today.
+        run = detect(api, day)
+        assert not run["is_live"]
+        assert api.get("/exceptions") == before
+    assert len(api.get("/exceptions", active_only=True)["rows"]) == 1
+
+
+def test_a_resolved_exception_that_comes_back_is_open_again(api: Api) -> None:
+    api.load("customers", CUSTOMERS)
+    api.load("invoices", OVERDUE)
+    url = f"/exceptions/{only(api, 'AR-OVERDUE')['id']}"
+    api.post(
+        f"{url}/status",
+        {"status": "resolved", "outcome": "discrepancy_corrected", "note": "They paid."},
+    )
+    detect(api)
+    assert api.get(url)["status"] == "resolved"  # Still found, and the decision still stands.
+
+    pay = (
+        "payment_id,customer_id,payment_date,payment_amount,reference,invoice_number,applied_amount"
+    )
+    pay += ",reversal_date\n"
+    row = "P1,C1,2026-12-05,100.00,r,I1,100.00,"
+    api.load("payments", pay + row + "\n")
+    gone = api.get(url)
+    assert (gone["status"], gone["is_current"]) == ("resolved", False)
+
+    api.correct("payments", pay + row + "2026-12-20\n")  # The check bounced.
+    back = api.get(url)
+    assert (back["status"], back["outcome"], back["is_current"]) == ("open", None, True)
+    assert back["recurrences"] == 1
+    assert [e["kind"] for e in back["events"]] == [
+        "detected", "status_changed", "cleared", "reopened",
+    ]  # fmt: skip
+    # What was decided the first time is still there to read.
+    assert back["events"][1]["outcome"] == "discrepancy_corrected"
+    assert back["id"] in {e["id"] for e in api.get("/exceptions", active_only=True)["rows"]}
+
+
+def test_a_third_copy_continues_the_same_exception(api: Api) -> None:
+    row = "I1,C1,2026-12-20,2027-01-31,100.00,USD\n"
+    api.load("customers", CUSTOMERS)
+    api.load("invoices", INVOICE_HEAD + row * 2)
+    first = only(api, "AR-DUP-INV")
+    api.post(
+        f"/exceptions/{first['id']}/status",
+        {"status": "resolved", "outcome": "not_a_discrepancy", "note": "Two deliveries."},
+    )
+    api.load("invoices", INVOICE_HEAD + row * 3)
+    now = only(api, "AR-DUP-INV")
+    assert (now["id"], now["amount"], len(now["records"])) == (first["id"], "200.00", 3)
+    # The decision was about two invoices, so it doesn't cover a third.
+    assert now["status"] == "open"
+    assert (
+        "1 more record belongs to it" in api.get(f"/exceptions/{now['id']}")["events"][-1]["note"]
+    )
+
+
+def test_unmatched_lines_for_one_invoice_are_one_exception(api: Api) -> None:
+    api.load("customers", CUSTOMERS)
+    api.load(
+        "payments",
+        PAYMENT_HEAD
+        + "P1,C1,2026-02-01,50.00,r,NOPE,20.00,2026-02-01\n"
+        + "P1,C1,2026-02-01,50.00,r,nope,30.00,2026-02-02\n",
+    )
+    assert only(api, "AR-ALLOC")["amount"] == "50.00"

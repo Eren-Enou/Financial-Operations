@@ -1,15 +1,22 @@
-"""Accounting records as imported. The application reads them and never edits them.
+"""Accounting records as imported.
 
 Each one points at the source record (the CSV row) that it came from. Operational data, such
 as tasks and exceptions, lives in other tables and refers to these.
+
+A record keeps its id for life and holds its current version. Only an accepted correction
+changes it, and stores the replaced values in a `RecordCorrection` in the same transaction.
 """
 
 from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import BigInteger, CheckConstraint, Index, String, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, CheckConstraint, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, BigId, OrgScoped, UtcDateTime, org_fk, utc_now
+
+# What an accepted correction may change in every kind of record.
+_VERSION_FIELDS = frozenset({"version", "reversed_on", "source_record_id"})
 
 
 class Customer(OrgScoped, Base):
@@ -45,6 +52,10 @@ class Invoice(OrgScoped, Base):
         org_fk("source_record_id", "source_records"),
     )
     __immutable__ = frozenset({"*"})
+    # Neither the customer nor the currency: that is another invoice.
+    __correctable__ = _VERSION_FIELDS | {
+        "number", "issued_on", "due_on", "amount_minor", "memo", "fingerprint", "occurrence",
+    }  # fmt: skip
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
     customer_id: Mapped[int] = mapped_column(BigId)
@@ -57,7 +68,12 @@ class Invoice(OrgScoped, Base):
     memo: Mapped[str | None] = mapped_column(String(500))
     fingerprint: Mapped[str] = mapped_column(String(64))
     occurrence: Mapped[int]
-    source_record_id: Mapped[int] = mapped_column(BigId)
+    # Counts up with each accepted correction. See RecordCorrection.
+    version: Mapped[int] = mapped_column(default=1, server_default="1")
+    # The day from which it no longer counts, for a void or a reversal. A void that never
+    # counted has the record's own date here.
+    reversed_on: Mapped[date | None]
+    source_record_id: Mapped[int] = mapped_column(BigId)  # The row behind the current version.
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
 
 
@@ -72,6 +88,9 @@ class Payment(OrgScoped, Base):
         org_fk("source_record_id", "source_records"),
     )
     __immutable__ = frozenset({"*"})
+    __correctable__ = _VERSION_FIELDS | {
+        "customer_id", "received_on", "amount_minor", "method", "reference",
+    }  # fmt: skip
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
     customer_id: Mapped[int] = mapped_column(BigId)
@@ -81,7 +100,12 @@ class Payment(OrgScoped, Base):
     currency: Mapped[str] = mapped_column(String(3))
     method: Mapped[str | None] = mapped_column(String(60))
     reference: Mapped[str | None] = mapped_column(String(120))  # check number, trace number
-    source_record_id: Mapped[int] = mapped_column(BigId)
+    # Counts up with each accepted correction. See RecordCorrection.
+    version: Mapped[int] = mapped_column(default=1, server_default="1")
+    # The day from which it no longer counts, for a void or a reversal. A void that never
+    # counted has the record's own date here.
+    reversed_on: Mapped[date | None]
+    source_record_id: Mapped[int] = mapped_column(BigId)  # The row behind the current version.
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
 
 
@@ -98,6 +122,7 @@ class Credit(OrgScoped, Base):
         org_fk("source_record_id", "source_records"),
     )
     __immutable__ = frozenset({"*"})
+    __correctable__ = _VERSION_FIELDS | {"customer_id", "issued_on", "amount_minor", "reason"}
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
     customer_id: Mapped[int] = mapped_column(BigId)
@@ -106,7 +131,12 @@ class Credit(OrgScoped, Base):
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     currency: Mapped[str] = mapped_column(String(3))
     reason: Mapped[str | None] = mapped_column(String(255))
-    source_record_id: Mapped[int] = mapped_column(BigId)
+    # Counts up with each accepted correction. See RecordCorrection.
+    version: Mapped[int] = mapped_column(default=1, server_default="1")
+    # The day from which it no longer counts, for a void or a reversal. A void that never
+    # counted has the record's own date here.
+    reversed_on: Mapped[date | None]
+    source_record_id: Mapped[int] = mapped_column(BigId)  # The row behind the current version.
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
 
 
@@ -132,9 +162,10 @@ class Allocation(OrgScoped, Base):
         org_fk("payment_id", "payments"),
         org_fk("credit_id", "credits"),
         org_fk("invoice_id", "invoices"),
+        org_fk("retired_by_id", "record_corrections"),
         org_fk("source_record_id", "source_records"),
     )
-    # invoice_id and unresolved_reason may change once, when a missing invoice arrives.
+    # invoice_id and unresolved_reason may change when a missing invoice arrives.
     __immutable__ = frozenset(
         {
             "org_id",
@@ -146,6 +177,7 @@ class Allocation(OrgScoped, Base):
             "source_record_id",
         }
     )
+    __write_once__ = frozenset({"retired_by_id"})
 
     id: Mapped[int] = mapped_column(BigId, primary_key=True)
     payment_id: Mapped[int | None] = mapped_column(BigId)
@@ -155,5 +187,51 @@ class Allocation(OrgScoped, Base):
     unresolved_reason: Mapped[str | None] = mapped_column(String(40))
     amount_minor: Mapped[int] = mapped_column(BigInteger)
     applied_on: Mapped[date]
+    # The correction that replaced or removed this line. A retired line counts nowhere.
+    retired_by_id: Mapped[int | None] = mapped_column(BigId)
     source_record_id: Mapped[int] = mapped_column(BigId)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+
+
+class RecordCorrection(OrgScoped, Base):
+    """One accepted change to one record: what it was, what it became, who decided and why.
+
+    `before` and `after` are complete snapshots, so any version can be read back. They are
+    evidence. Balances are calculated from the typed records.
+    """
+
+    __tablename__ = "record_corrections"
+    __table_args__ = (
+        UniqueConstraint("org_id", "id"),
+        UniqueConstraint("org_id", "entity_type", "entity_id", "to_version"),
+        CheckConstraint("to_version = from_version + 1", name="next_version"),
+        Index("ix_record_corrections_batch", "org_id", "batch_id"),
+        org_fk("source_record_id", "source_records"),
+        org_fk("previous_source_record_id", "source_records"),
+        org_fk("batch_id", "import_batches"),
+        org_fk("accepted_by_id", "memberships", "user_id"),
+    )
+    __immutable__ = frozenset({"*"})
+
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)
+    entity_type: Mapped[str] = mapped_column(String(20))  # invoice, payment or credit
+    entity_id: Mapped[int] = mapped_column(BigId)
+    from_version: Mapped[int]
+    to_version: Mapped[int]
+    before: Mapped[dict[str, Any]] = mapped_column(JSON)
+    after: Mapped[dict[str, Any]] = mapped_column(JSON)
+    changes: Mapped[list[dict[str, Any]]] = mapped_column(JSON)  # For people: label and texts.
+    reason: Mapped[str] = mapped_column(String(1000))
+    previous_source_record_id: Mapped[int] = mapped_column(BigId)
+    source_record_id: Mapped[int] = mapped_column(BigId)
+    batch_id: Mapped[int] = mapped_column(BigId)
+    accepted_by_id: Mapped[int] = mapped_column(BigId)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utc_now)
+
+    def authorizes(self, record: Base) -> bool:
+        return (
+            isinstance(record, Invoice | Payment | Credit)
+            and self.entity_type == type(record).__name__.lower()
+            and self.entity_id == record.id
+            and self.to_version == record.version
+        )

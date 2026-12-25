@@ -12,6 +12,9 @@ What counts on reporting date D:
   credit's date, and its invoice's date. Money received before the invoice existed is
   unapplied until the invoice is issued.
 * An allocation without a matched invoice never lowers an invoice. Its amount is unapplied.
+* A record that was voided or reversed on day R counts until the day before R. So a void dated
+  like the record itself means that it never counted. An amount applied to a voided invoice is
+  unapplied again from that day.
 """
 
 from collections import defaultdict
@@ -56,6 +59,7 @@ class InvoiceFact:
     due_on: date | None
     amount: int
     currency: str
+    reversed_on: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +74,7 @@ class SettlementFact:
     amount: int
     currency: str
     reference: str | None = None
+    reversed_on: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +111,7 @@ class AppliedLine:
     allocation: AllocationFact
     settlement: SettlementFact
     effective_on: date | None  # Null when the invoice reference isn't matched.
+    ended_on: date | None  # When its invoice, payment or credit was voided or reversed.
     counted: bool
 
 
@@ -265,6 +271,10 @@ class Ledger:
         }
 
 
+def _counts(starts_on: date, reversed_on: date | None, as_of: date) -> bool:
+    return starts_on <= as_of and (reversed_on is None or as_of < reversed_on)
+
+
 def build_ledger(
     as_of: date,
     invoices: Iterable[InvoiceFact],
@@ -280,11 +290,14 @@ def build_ledger(
         key = (allocation.kind, allocation.settlement_id)
         settlement = all_settlements[key]
         effective_on = None
+        ends = [settlement.reversed_on]
         if allocation.invoice_id is not None:
             invoice = all_invoices[allocation.invoice_id]
             effective_on = max(allocation.applied_on, settlement.dated_on, invoice.issued_on)
-        counted = effective_on is not None and effective_on <= as_of
-        line = AppliedLine(allocation, settlement, effective_on, counted)
+            ends.append(invoice.reversed_on)
+        ended_on = min((day for day in ends if day is not None), default=None)
+        counted = effective_on is not None and _counts(effective_on, ended_on, as_of)
+        line = AppliedLine(allocation, settlement, effective_on, ended_on, counted)
         by_settlement[key].append(line)
         if allocation.invoice_id is not None:
             by_invoice[allocation.invoice_id].append(line)
@@ -294,7 +307,7 @@ def build_ledger(
 
     invoice_positions = []
     for invoice in sorted(all_invoices.values(), key=lambda i: (i.issued_on, i.id)):
-        if invoice.issued_on > as_of:
+        if not _counts(invoice.issued_on, invoice.reversed_on, as_of):
             continue
         lines = in_order(by_invoice[invoice.id])
         paid = credited = 0
@@ -318,7 +331,7 @@ def build_ledger(
     for key, settlement in sorted(
         all_settlements.items(), key=lambda item: (item[1].dated_on, item[0])
     ):
-        if settlement.dated_on > as_of:
+        if not _counts(settlement.dated_on, settlement.reversed_on, as_of):
             continue
         lines = in_order(by_settlement[key])
         applied = sum(line.allocation.amount for line in lines if line.counted)

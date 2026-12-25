@@ -4,8 +4,9 @@ Planning reads the database and writes nothing, so the preview and the commit ru
 code. The policy, in short:
 
 * A row that matches a stored record is already imported. Nothing happens.
-* A row that disagrees with a stored record is a conflict. It is reported, and the stored
-  record stays as it is.
+* A row that disagrees with a stored record is a conflict. The stored record stays as it is,
+  unless a person accepts the difference as a correction. The planner proposes one only when
+  it's certain which record changed. Otherwise it says why it can't.
 * Two equal rows in one file are two records, because the source system says that it holds
   both. The exception rules flag them for review.
 """
@@ -14,8 +15,8 @@ import hashlib
 import json
 from abc import ABC, abstractmethod
 from collections import Counter, defaultdict
-from collections.abc import Sequence
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
 
@@ -24,6 +25,18 @@ from sqlalchemy.orm import Session
 
 from app.modules.identity.models import Organization
 from app.modules.imports.cells import RowReader, raw_row
+from app.modules.imports.corrections import (
+    Change,
+    Line,
+    NewLine,
+    Proposal,
+    apply_proposals,
+    corrections_by_record,
+    invoice_snapshot,
+    older_file_caution,
+    settlement_snapshot,
+    superseded_caution,
+)
 from app.modules.imports.csv_reader import CsvRow
 from app.modules.imports.matching import InvoiceIndex, link_pending_allocations, number_key
 from app.modules.imports.models import SourceRecord
@@ -36,7 +49,14 @@ from app.modules.imports.types import (
     Severity,
     UnresolvedReason,
 )
-from app.modules.records.models import Allocation, Credit, Customer, Invoice, Payment
+from app.modules.records.models import (
+    Allocation,
+    Credit,
+    Customer,
+    Invoice,
+    Payment,
+    RecordCorrection,
+)
 from app.money import display
 
 
@@ -57,6 +77,9 @@ class PlannedRow:
         self.issues.append(issue)
         self.status = status
 
+    def point_at(self, entity_type: str, entity_id: int) -> None:
+        self.entity_type, self.entity_id = entity_type, entity_id
+
     def mark_existing(self, entity_type: str, entity_id: int) -> None:
         self.status = RowStatus.ALREADY_IMPORTED
         self.entity_type, self.entity_id = entity_type, entity_id
@@ -71,12 +94,15 @@ class Planner(ABC):
         org: Organization,
         mapping: dict[str, str | None],
         date_format: DateFormat,
+        batch_id: int = 0,
     ) -> None:
         self.session = session
         self.org = org
         self.mapping = mapping
         self.date_format = date_format
+        self.batch_id = batch_id
         self.template = TEMPLATES[self.record_type]
+        self.proposals: dict[str, Proposal] = {}
 
     def plan(self, headers: list[str], csv_rows: list[CsvRow]) -> list[PlannedRow]:
         rows = []
@@ -103,6 +129,31 @@ class Planner(ABC):
 
     def reader(self, row: PlannedRow) -> RowReader:
         return RowReader(row.raw, self.template, self.mapping, self.date_format, row.issues)
+
+    def is_mapped(self, field: str) -> bool:
+        """Without a column, a file says nothing about a field. That isn't the same as blank."""
+        return bool(self.mapping.get(field))
+
+    def correct(
+        self,
+        proposals: Iterable[Proposal],
+        sources: dict[int, SourceRecord],
+        *,
+        actor_id: int,
+        reason: str,
+    ) -> tuple[list[RecordCorrection], list[int]]:
+        """Apply accepted proposals. Returns them, and the allocations that found an invoice."""
+        applied = apply_proposals(
+            self.session,
+            proposals,
+            sources,
+            batch_id=self.batch_id,
+            actor_id=actor_id,
+            reason=reason,
+        )
+        linked = link_pending_allocations(self.session) if applied else []
+        self.session.flush()
+        return applied, [allocation.id for allocation in linked]
 
     @abstractmethod
     def _plan(self, rows: list[PlannedRow]) -> None:
@@ -131,19 +182,46 @@ def _read_customer(reader: RowReader, customers: dict[str, Customer]) -> Custome
     return customer
 
 
-def _show(value: Any) -> str:
-    return "blank" if value is None else str(value)
+def _read_reversal(
+    reader: RowReader, field: str, starts_on: date | None, record: str
+) -> date | None:
+    reversed_on = reader.date(field)
+    if reversed_on and starts_on and reversed_on < starts_on:
+        reader.error(
+            field, "reversed_before_start", f"The {record} can't be voided before its own date."
+        )
+    return reversed_on
 
 
-def _conflict(what: str, differences: list[tuple[str, Any, Any]]) -> Issue:
+Differences = list[tuple[str, Any, Any]]
+
+
+def _changes(pairs: Differences) -> list[Change]:
+    def text(value: Any) -> str | None:
+        return None if value is None else str(value)
+
+    return [Change(label, text(old), text(new)) for label, old, new in pairs if old != new]
+
+
+def _conflict(what: str, changes: list[Change], blocked: str | None = None) -> Issue:
     listed = "; ".join(
-        f"{label} is {_show(stored)} here and {_show(new)} in the file"
-        for label, stored, new in differences
+        f"{c.label.lower()} is {c.before or 'blank'} here and {c.after or 'blank'} in the file"
+        for c in changes
     )
     return Issue(
-        "conflicts_with_existing",
+        "conflicts_with_existing" if blocked is None else "conflict_not_correctable",
         f"{what} was imported before with different values: {listed}. "
-        "The stored record was not changed.",
+        + (blocked or "Nothing changes unless you accept this correction."),
+    )
+
+
+def _similar_id_warning(field: str, what: str, new: str, stored: str) -> Issue:
+    return Issue(
+        "similar_id",
+        f"{what} {new!r} and {stored!r}, which is already imported, differ only in upper and "
+        "lower case. They are kept as two. Check that they aren't the same.",
+        Severity.WARNING,
+        field,
     )
 
 
@@ -156,6 +234,7 @@ class CustomerPlanner(Planner):
     def _plan(self, rows: list[PlannedRow]) -> None:
         self._new: list[tuple[PlannedRow, dict[str, Any]]] = []
         existing = _customers_by_code(self.session)
+        similar = {code.casefold(): code for code in existing}
         first_row: dict[str, int] = {}
         for row in rows:
             reader = self.reader(row)
@@ -181,21 +260,29 @@ class CustomerPlanner(Planner):
             first_row[code] = row.number
             stored = existing.get(code)
             if stored is None:
+                if code.casefold() in similar:
+                    row.issues.append(
+                        _similar_id_warning(
+                            "customer_id", "Customer IDs", code, similar[code.casefold()]
+                        )
+                    )
                 self._new.append((row, values))
                 continue
-            differences = [
-                (label, getattr(stored, name), values[name])
-                for name, label in (
-                    ("name", "the name"),
-                    ("email", "the email"),
-                    ("phone", "the phone number"),
-                    ("payment_terms_days", "payment terms"),
-                )
-                if getattr(stored, name) != values[name]
-            ]
-            if differences:
-                row.refuse(_conflict(f"Customer {code}", differences), RowStatus.CONFLICT)
-                row.entity_type, row.entity_id = "customer", stored.id
+            changes = _changes(
+                [
+                    (label, getattr(stored, name), values[name])
+                    for name, label in (
+                        ("name", "Name"),
+                        ("email", "Email"),
+                        ("phone", "Phone number"),
+                        ("payment_terms_days", "Payment terms"),
+                    )
+                ]
+            )
+            if changes:
+                blocked = "The stored record was not changed. Customer details can't be corrected."
+                row.refuse(_conflict(f"Customer {code}", changes, blocked), RowStatus.CONFLICT)
+                row.point_at("customer", stored.id)
             else:
                 row.mark_existing("customer", stored.id)
 
@@ -207,7 +294,7 @@ class CustomerPlanner(Planner):
             created.append((row, customer))
         self.session.flush()
         for row, customer in created:
-            row.entity_type, row.entity_id = "customer", customer.id
+            row.point_at("customer", customer.id)
         return {"customers_created": len(created)}
 
 
@@ -216,16 +303,18 @@ class CustomerPlanner(Planner):
 
 @dataclass(slots=True)
 class _NewInvoice:
+    """An invoice as a row states it. Its fields are named like the stored record's."""
+
     row: PlannedRow
     customer_id: int
     number: str
     issued_on: date
     due_on: date | None
-    amount: int
+    amount_minor: int
     currency: str
     memo: str | None
+    reversed_on: date | None
     fingerprint: str
-    occurrence: int
 
 
 def _fingerprint(*parts: Any) -> str:
@@ -248,61 +337,150 @@ class InvoicePlanner(Planner):
                 Invoice.due_on,
                 Invoice.amount_minor,
                 Invoice.currency,
+                Invoice.memo,
+                Invoice.reversed_on,
                 Invoice.fingerprint,
+                Invoice.occurrence,
+                Invoice.version,
+                Invoice.source_record_id,
             ).order_by(Invoice.occurrence, Invoice.id)
         ).all()
-        stored_by_content: dict[str, list[Any]] = defaultdict(list)
-        stored_by_number: dict[tuple[int, str], list[Any]] = defaultdict(list)
+        by_content: dict[str, list[Any]] = defaultdict(list)
+        by_number: dict[tuple[int, str], list[Any]] = defaultdict(list)
+        owners: dict[str, set[int]] = defaultdict(set)
+        self._next_occurrence: Counter[str] = Counter()
         for record in stored:
-            stored_by_content[record.fingerprint].append(record)
-            stored_by_number[(record.customer_id, record.number.casefold())].append(record)
+            by_content[record.fingerprint].append(record)
+            by_number[(record.customer_id, record.number.casefold())].append(record)
+            owners[record.number.casefold()].add(record.customer_id)
+            self._next_occurrence[record.fingerprint] = max(
+                self._next_occurrence[record.fingerprint], record.occurrence + 1
+            )
+        self._history = corrections_by_record(self.session, "invoice")
 
-        parsed: list[_NewInvoice] = []
-        occurrences: Counter[str] = Counter()
-        matched: set[int] = set()
+        groups: dict[tuple[int, str], list[_NewInvoice]] = defaultdict(list)
         for row in rows:
             invoice = self._read(row, customers)
-            if invoice is None:
-                continue
-            invoice.occurrence = occurrences[invoice.fingerprint]
-            occurrences[invoice.fingerprint] += 1
-            same = stored_by_content[invoice.fingerprint]
-            if invoice.occurrence < len(same):
-                match = same[invoice.occurrence]
-                matched.add(match.id)
-                row.mark_existing("invoice", match.id)
-            parsed.append(invoice)
+            if invoice is not None:
+                groups[(invoice.customer_id, invoice.number.casefold())].append(invoice)
+        for key, group in groups.items():
+            self._plan_number(group, by_number[key], by_content)
+        for invoice in self._new:
+            if owners[invoice.number.casefold()] - {invoice.customer_id}:
+                invoice.row.issues.append(
+                    Issue(
+                        "number_of_other_customer",
+                        f"Another customer has an invoice {invoice.number} too. If it was moved "
+                        "to this customer, the old one still counts until it's voided.",
+                        Severity.WARNING,
+                        "invoice_number",
+                    )
+                )
 
-        by_number: dict[tuple[int, str], list[_NewInvoice]] = defaultdict(list)
-        for invoice in parsed:
-            by_number[(invoice.customer_id, invoice.number.casefold())].append(invoice)
-        for key, group in by_number.items():
-            # A stored invoice with this number that no row accounts for was probably edited in
-            # the source system. Importing the new version too would count it twice.
-            unaccounted = [s for s in stored_by_number[key] if s.id not in matched]
-            for invoice in group:
-                if invoice.row.status is not RowStatus.ACCEPTED:
-                    continue
-                if unaccounted:
-                    old = unaccounted[0]
-                    invoice.row.refuse(
-                        _conflict(f"Invoice {invoice.number}", self._differences(old, invoice)),
-                        RowStatus.CONFLICT,
-                    )
-                    invoice.row.entity_type, invoice.row.entity_id = "invoice", old.id
-                    continue
-                if len(group) > 1:
-                    others = [str(o.row.number) for o in group if o is not invoice]
-                    invoice.row.issues.append(
-                        Issue(
-                            "repeated_invoice_number",
-                            f"Invoice number {invoice.number} is also on row "
-                            f"{', '.join(others)}. Each is imported and flagged for review.",
-                            Severity.WARNING,
-                            "invoice_number",
-                        )
-                    )
-                self._new.append(invoice)
+    def _plan_number(
+        self,
+        group: list[_NewInvoice],
+        stored: list[Any],
+        by_content: dict[str, list[Any]],
+    ) -> None:
+        """Decide about the rows of one customer that share an invoice number."""
+        void_known = self.is_mapped("void_date")
+        matched: set[int] = set()
+        fresh: list[_NewInvoice] = []
+
+        # Pair each row with a stored invoice of the same content: first where the void date
+        # agrees too, then the rest. So of two equal invoices, the right one becomes void.
+        def pair(invoice: _NewInvoice, *, same_reversal: bool) -> Any | None:
+            for record in by_content.get(invoice.fingerprint, []):
+                if record.id not in matched and (
+                    not same_reversal or record.reversed_on == invoice.reversed_on
+                ):
+                    matched.add(record.id)
+                    return record
+            return None
+
+        waiting = []
+        for invoice in group:
+            record = pair(invoice, same_reversal=void_known)
+            if record is None:
+                waiting.append(invoice)
+                continue
+            invoice.row.mark_existing("invoice", record.id)
+            if self.is_mapped("memo") and record.memo != invoice.memo:
+                invoice.row.issues.append(_not_updated("memo", record.memo, invoice.memo))
+        for invoice in waiting:
+            record = pair(invoice, same_reversal=False)
+            if record is None:
+                fresh.append(invoice)
+            else:
+                self._propose(record, invoice)
+
+        # A stored invoice with this number that no row accounts for was probably edited in the
+        # source system. Importing the new version as well would count it twice.
+        unaccounted = [record for record in stored if record.id not in matched]
+        valid = [record for record in unaccounted if record.reversed_on is None]
+        for invoice in fresh:
+            replaced = self._replaced_version(invoice, stored)
+            candidates = valid or (unaccounted if invoice.reversed_on or not void_known else [])
+            if replaced is not None and replaced.id in matched:
+                self._block(
+                    invoice,
+                    replaced,
+                    "It has the values from before a correction, and the file holds the corrected "
+                    "version too. It isn't imported.",
+                )
+            elif replaced is not None and len(fresh) == 1:
+                self._propose(replaced, invoice)
+            elif candidates and (len(candidates) > 1 or len(fresh) > 1):
+                self._block(
+                    invoice,
+                    candidates[0],
+                    f"There are {len(candidates)} stored and {len(fresh)} new versions of this "
+                    "number, so it isn't certain which one changed. Nothing is changed.",
+                )
+            elif candidates and candidates[0].reversed_on and not void_known:
+                self._block(
+                    invoice,
+                    candidates[0],
+                    "The stored invoice is voided, and the file has no void date column. So it "
+                    "isn't clear if this is a new invoice with the same number.",
+                )
+            elif candidates:
+                self._propose(candidates[0], invoice)
+            else:
+                self._accept(invoice, group, reused=bool(unaccounted))
+
+    def _replaced_version(self, invoice: _NewInvoice, stored: list[Any]) -> Any | None:
+        """The stored invoice that had exactly these values before it was corrected."""
+        for record in stored:
+            for correction in self._history.get(record.id, []):
+                if correction.before["fingerprint"] == invoice.fingerprint:
+                    return record
+        return None
+
+    def _accept(self, invoice: _NewInvoice, group: list[_NewInvoice], *, reused: bool) -> None:
+        if reused:
+            invoice.row.issues.append(
+                Issue(
+                    "number_of_voided_invoice",
+                    f"Invoice {invoice.number} is voided here. This one is imported as a new "
+                    "invoice with the same number.",
+                    Severity.WARNING,
+                    "invoice_number",
+                )
+            )
+        others = [str(other.row.number) for other in group if other is not invoice]
+        if others:
+            invoice.row.issues.append(
+                Issue(
+                    "repeated_invoice_number",
+                    f"Invoice number {invoice.number} is also on row {', '.join(others)}. "
+                    "Each is imported and flagged for review.",
+                    Severity.WARNING,
+                    "invoice_number",
+                )
+            )
+        self._new.append(invoice)
 
     def _read(self, row: PlannedRow, customers: dict[str, Customer]) -> _NewInvoice | None:
         reader = self.reader(row)
@@ -313,6 +491,7 @@ class InvoicePlanner(Planner):
         currency = reader.currency(self.org.base_currency)
         amount = reader.amount("amount", currency, required=True)
         memo = reader.text("memo", max_length=500)
+        reversed_on = _read_reversal(reader, "void_date", issued_on, "invoice")
         if (
             row.has_errors
             or number is None
@@ -337,26 +516,89 @@ class InvoicePlanner(Planner):
             number=number,
             issued_on=issued_on,
             due_on=due_on,
-            amount=amount,
+            amount_minor=amount,
             currency=currency,
             memo=memo,
+            reversed_on=reversed_on,
             fingerprint=_fingerprint(customer.id, number, issued_on, due_on, amount, currency),
-            occurrence=0,
         )
 
     @staticmethod
-    def _differences(stored: Any, new: _NewInvoice) -> list[tuple[str, Any, Any]]:
-        pairs = [
-            ("the number", stored.number, new.number),
-            ("the invoice date", stored.issued_on, new.issued_on),
-            ("the due date", stored.due_on, new.due_on),
-            (
-                "the amount",
-                display(stored.amount_minor, stored.currency),
-                display(new.amount, new.currency),
-            ),
-        ]
-        return [pair for pair in pairs if pair[1] != pair[2]]
+    def _compare(stored: Any, new: _NewInvoice) -> list[Change]:
+        return _changes(
+            [
+                ("Number", stored.number, new.number),
+                ("Invoice date", stored.issued_on, new.issued_on),
+                ("Due date", stored.due_on, new.due_on),
+                (
+                    "Amount",
+                    display(stored.amount_minor, stored.currency),
+                    display(new.amount_minor, new.currency),
+                ),
+                ("Void date", stored.reversed_on, new.reversed_on),
+            ]
+        )
+
+    def _block(self, invoice: _NewInvoice, stored: Any, why: str) -> None:
+        changes = self._compare(stored, invoice)
+        invoice.row.refuse(_conflict(f"Invoice {invoice.number}", changes, why), RowStatus.CONFLICT)
+        invoice.row.point_at("invoice", stored.id)
+
+    def _propose(self, stored: Any, invoice: _NewInvoice) -> None:
+        new = invoice
+        if not self.is_mapped("void_date"):
+            new = replace(new, reversed_on=stored.reversed_on)
+        if not self.is_mapped("memo"):
+            new = replace(new, memo=stored.memo)
+        if stored.currency != new.currency:
+            why = "A change of currency can't be accepted as a correction. Nothing is changed."
+            return self._block(new, stored, why)
+        if stored.due_on and not new.due_on and not self.is_mapped("due_date"):
+            why = "The file has no due date column, so nothing is changed. Choose that column."
+            return self._block(new, stored, why)
+        if new.reversed_on and new.reversed_on < new.issued_on:
+            why = "The new invoice date is after the stored void date. Nothing is changed."
+            return self._block(new, stored, why)
+
+        changes = self._compare(stored, new)
+        fields = (
+            "number", "issued_on", "due_on", "amount_minor", "memo", "reversed_on", "fingerprint",
+        )  # fmt: skip
+        proposal = Proposal(
+            entity_type="invoice",
+            entity_id=stored.id,
+            label=f"invoice {stored.number}",
+            customer_id=stored.customer_id,
+            from_version=stored.version,
+            before=invoice_snapshot(stored),
+            after=invoice_snapshot(new),
+            values={name: getattr(new, name) for name in fields},
+            changes=changes,
+            rows=[invoice.row],
+            affects_from=self._affects_from(stored, new),
+        )
+        _add_cautions(
+            self.session,
+            proposal,
+            self._history.get(stored.id, []),
+            self.batch_id,
+            [stored.source_record_id],
+        )
+        self.proposals[proposal.key] = proposal
+        invoice.row.refuse(_conflict(f"Invoice {new.number}", changes), RowStatus.CONFLICT)
+        invoice.row.point_at("invoice", stored.id)
+
+    @staticmethod
+    def _affects_from(stored: Any, new: _NewInvoice) -> date | None:
+        if stored.amount_minor != new.amount_minor or stored.issued_on != new.issued_on:
+            return min(stored.issued_on, new.issued_on)
+        days: list[date] = []
+        if stored.due_on != new.due_on:
+            # Without a due date it was never aged, so aging changes from the first day.
+            days.append(min(stored.due_on or stored.issued_on, new.due_on or new.issued_on))
+        if stored.reversed_on != new.reversed_on:
+            days += [day for day in (stored.reversed_on, new.reversed_on) if day]
+        return min(days, default=None)
 
     def apply(self, sources: dict[int, SourceRecord]) -> dict[str, Any]:
         created = []
@@ -367,18 +609,19 @@ class InvoicePlanner(Planner):
                 number_key=number_key(new.number),
                 issued_on=new.issued_on,
                 due_on=new.due_on,
-                amount_minor=new.amount,
+                amount_minor=new.amount_minor,
                 currency=new.currency,
                 memo=new.memo,
+                reversed_on=new.reversed_on,
                 fingerprint=new.fingerprint,
-                occurrence=new.occurrence,
+                occurrence=self._claim_occurrence(new.fingerprint),
                 source_record_id=sources[new.row.number].id,
             )
             self.session.add(invoice)
             created.append((new.row, invoice))
         self.session.flush()
         for row, invoice in created:
-            row.entity_type, row.entity_id = "invoice", invoice.id
+            row.point_at("invoice", invoice.id)
         linked = link_pending_allocations(self.session)
         self.session.flush()
         return {
@@ -386,21 +629,55 @@ class InvoicePlanner(Planner):
             "allocations_linked": [allocation.id for allocation in linked],
         }
 
+    def _claim_occurrence(self, fingerprint: str) -> int:
+        """The next free number among invoices with equal content."""
+        occurrence = self._next_occurrence[fingerprint]
+        self._next_occurrence[fingerprint] += 1
+        return occurrence
+
+    def correct(
+        self,
+        proposals: Iterable[Proposal],
+        sources: dict[int, SourceRecord],
+        *,
+        actor_id: int,
+        reason: str,
+    ) -> tuple[list[RecordCorrection], list[int]]:
+        chosen = list(proposals)
+        for proposal in chosen:
+            if proposal.before["fingerprint"] != proposal.after["fingerprint"]:
+                proposal.values["occurrence"] = self._claim_occurrence(
+                    proposal.after["fingerprint"]
+                )
+        return super().correct(chosen, sources, actor_id=actor_id, reason=reason)
+
+
+def _not_updated(what: str, stored: str | None, new: str | None) -> Issue:
+    return Issue(
+        "detail_not_updated",
+        f"The {what} is {stored or 'blank'} here and {new or 'blank'} in the file. It affects no "
+        "balance, and the stored one is kept.",
+        Severity.INFO,
+        what,
+    )
+
+
+def _add_cautions(
+    session: Session,
+    proposal: Proposal,
+    history: list[RecordCorrection],
+    batch_id: int,
+    source_ids: list[int],
+) -> None:
+    for caution in (
+        superseded_caution(proposal.after, history),
+        older_file_caution(session, batch_id, source_ids),
+    ):
+        if caution:
+            proposal.cautions.append(caution)
+
 
 # --- Payments and credits --------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class _Line:
-    """An amount applied to an invoice, as the file states it."""
-
-    reference: str
-    amount: int
-    applied_on: date
-
-    @property
-    def key(self) -> tuple[str, int, date]:
-        return (self.reference.casefold(), self.amount, self.applied_on)
 
 
 @dataclass(slots=True)
@@ -411,11 +688,27 @@ class _SettlementRow:
     amount: int
     currency: str
     extras: dict[str, str | None]
-    line: _Line | None
+    reversed_on: date | None
+    line: Line | None
 
     @property
     def header(self) -> tuple[Any, ...]:
-        return (self.customer_id, self.dated_on, self.amount, self.currency)
+        """What every row of one payment or credit must repeat."""
+        return (
+            self.customer_id,
+            self.dated_on,
+            self.amount,
+            self.currency,
+            self.reversed_on,
+            self.extras.get("reference"),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _Stored:
+    record: Payment | Credit
+    lines: list[Allocation]
+    removed_lines: set[tuple[str, int, date]]  # Applied once, and not any more.
 
 
 @dataclass(slots=True)
@@ -423,9 +716,7 @@ class _NewSettlement:
     external_id: str
     rows: list[_SettlementRow]
     existing_id: int | None
-    new_lines: list[tuple[_SettlementRow, _Line, int | None, UnresolvedReason | None]] = field(
-        default_factory=list
-    )
+    new_lines: list[NewLine] = field(default_factory=list)
 
 
 _UNRESOLVED_TEXT = {
@@ -436,6 +727,19 @@ _UNRESOLVED_TEXT = {
 }
 
 
+def _line_of(allocation: Allocation) -> Line:
+    return Line(allocation.invoice_reference, allocation.amount_minor, allocation.applied_on)
+
+
+def _lines_text(lines: list[Line], record: Payment | Credit) -> str:
+    if not lines:
+        return "nothing"
+    return ", ".join(
+        f"{line.reference} for {display(line.amount, record.currency)} on {line.applied_on}"
+        for line in sorted(lines, key=lambda n: n.key)
+    )
+
+
 class SettlementPlanner(Planner):
     """Payments and credits: both arrive once and are applied to any number of invoices."""
 
@@ -443,6 +747,7 @@ class SettlementPlanner(Planner):
     id_field: str
     date_field: str
     amount_field: str
+    reversal_field: str
     extra_fields: tuple[str, ...]
 
     def _plan(self, rows: list[PlannedRow]) -> None:
@@ -457,9 +762,22 @@ class SettlementPlanner(Planner):
             if external_id is not None:
                 groups[external_id].append((row, parsed))
 
+        self._customer_codes = {customer.id: code for code, customer in customers.items()}
+        self._history = corrections_by_record(self.session, self.entity_type)
         stored = self._load_stored()
+        similar = {external_id.casefold(): external_id for external_id in stored}
         for external_id, group in groups.items():
-            self._plan_group(external_id, group, stored.get(external_id))
+            known = stored.get(external_id)
+            self._plan_group(external_id, group, known)
+            if known is None and external_id.casefold() in similar:
+                group[0][0].issues.append(
+                    _similar_id_warning(
+                        self.id_field,
+                        f"{self.entity_type.capitalize()} IDs",
+                        external_id,
+                        similar[external_id.casefold()],
+                    )
+                )
 
     def _read(
         self, row: PlannedRow, reader: RowReader, customers: dict[str, Customer]
@@ -472,6 +790,7 @@ class SettlementPlanner(Planner):
         reference = reader.text("invoice_number", max_length=100)
         applied = reader.amount("applied_amount", currency)
         applied_on = reader.date("applied_date")
+        reversed_on = _read_reversal(reader, self.reversal_field, dated_on, self.entity_type)
 
         if not row.has_errors:
             if reference is not None and applied is None:
@@ -497,14 +816,16 @@ class SettlementPlanner(Planner):
             return None
         line = None
         if reference is not None and applied is not None:
-            line = _Line(reference, applied, applied_on or dated_on)
-        return _SettlementRow(row, customer.id, dated_on, amount, currency, extras, line)
+            line = Line(reference, applied, applied_on or dated_on)
+        return _SettlementRow(
+            row, customer.id, dated_on, amount, currency, extras, reversed_on, line
+        )
 
     def _plan_group(
         self,
         external_id: str,
         group: list[tuple[PlannedRow, _SettlementRow | None]],
-        stored: tuple[Payment | Credit, list[Allocation]] | None,
+        stored: _Stored | None,
     ) -> None:
         name = f"{self.entity_type.capitalize()} {external_id}"
         parsed = [item for _, item in group if item is not None]
@@ -523,8 +844,8 @@ class SettlementPlanner(Planner):
                 item.row.refuse(
                     Issue(
                         "inconsistent_rows",
-                        f"The rows of {name} disagree on the customer, date, amount or currency. "
-                        "They must repeat the same values.",
+                        f"The rows of {name} disagree on the customer, date, amount, currency, "
+                        "reference or reversal. They must repeat the same values.",
                         field=self.id_field,
                     )
                 )
@@ -534,54 +855,22 @@ class SettlementPlanner(Planner):
         plan = _NewSettlement(external_id, parsed, existing_id=None)
         stored_lines: Counter[tuple[str, int, date]] = Counter()
         if stored is not None:
-            record, allocations = stored
-            plan.existing_id = record.id
-            stored_lines = Counter(
-                (a.invoice_reference.casefold(), a.amount_minor, a.applied_on) for a in allocations
-            )
-            differences = self._differences(record, first)
-            file_lines = Counter(item.line.key for item in parsed if item.line)
-            missing = stored_lines - file_lines
-            has_new = bool(file_lines - stored_lines)
-            if not differences and missing and has_new:
-                # Applied elsewhere since: adding the new line would apply the money twice.
-                differences = [
-                    (
-                        "its applied invoices",
-                        ", ".join(sorted({key[0].upper() for key in stored_lines})),
-                        ", ".join(sorted({key[0].upper() for key in file_lines})),
-                    )
-                ]
-            if differences:
-                for item in parsed:
-                    item.row.refuse(_conflict(name, differences), RowStatus.CONFLICT)
-                    item.row.entity_type, item.row.entity_id = self.entity_type, record.id
+            plan.existing_id = stored.record.id
+            stored_lines = Counter(_line_of(a).key for a in stored.lines)
+            if self._propose(name, parsed, stored, stored_lines):
                 return
 
         for item in parsed:
-            if item.line is None:
-                if plan.existing_id is not None:
-                    item.row.mark_existing(self.entity_type, plan.existing_id)
-                continue
-            if stored_lines[item.line.key] > 0:
+            known = item.line is not None and stored_lines[item.line.key] > 0
+            if known and item.line is not None:
                 stored_lines[item.line.key] -= 1
-                assert plan.existing_id is not None
+            if plan.existing_id is not None and (known or item.line is None):
                 item.row.mark_existing(self.entity_type, plan.existing_id)
                 continue
-            invoice_id, reason = self._index.resolve(
-                item.customer_id, item.currency, item.line.reference
-            )
-            if reason is not None:
-                item.row.issues.append(
-                    Issue(
-                        reason.value,
-                        f"Invoice {item.line.reference} can't be matched: "
-                        f"{_UNRESOLVED_TEXT[reason]}. The {self.entity_type} is imported and "
-                        "this amount stays unapplied.",
-                        Severity.WARNING,
-                        "invoice_number",
-                    )
-                )
+            if item.line is None:
+                continue
+            new = self._resolve(item, item.line)
+            plan.new_lines.append(new)
             if plan.existing_id is not None:
                 item.row.issues.append(
                     Issue(
@@ -591,7 +880,6 @@ class SettlementPlanner(Planner):
                         Severity.INFO,
                     )
                 )
-            plan.new_lines.append((item, item.line, invoice_id, reason))
 
         applied = sum(item.line.amount for item in parsed if item.line)
         if applied > first.amount:
@@ -607,28 +895,211 @@ class SettlementPlanner(Planner):
         if plan.existing_id is None or plan.new_lines:
             self._new.append(plan)
 
-    def _differences(
-        self, stored: Payment | Credit, new: _SettlementRow
-    ) -> list[tuple[str, Any, Any]]:
-        stored_on = stored.received_on if isinstance(stored, Payment) else stored.issued_on
-        customer_matches = stored.customer_id == new.customer_id
-        pairs = [
-            ("the customer", "one", "one" if customer_matches else "another"),
-            ("the date", stored_on, new.dated_on),
-            (
-                "the amount",
-                display(stored.amount_minor, stored.currency),
-                display(new.amount, new.currency),
-            ),
-        ]
-        return [pair for pair in pairs if pair[1] != pair[2]]
+    def _resolve(self, item: _SettlementRow, line: Line) -> NewLine:
+        """Tie a new line to its invoice, or warn that it can't be."""
+        invoice_id, reason = self._index.resolve(item.customer_id, item.currency, line.reference)
+        if reason is not None:
+            item.row.issues.append(
+                Issue(
+                    reason.value,
+                    f"Invoice {line.reference} can't be matched: {_UNRESOLVED_TEXT[reason]}. "
+                    f"The {self.entity_type} is imported and this amount stays unapplied.",
+                    Severity.WARNING,
+                    "invoice_number",
+                )
+            )
+        return NewLine(item.row.number, line, invoice_id, reason)
 
-    def _load_stored(self) -> dict[str, tuple[Payment | Credit, list[Allocation]]]:
+    def _propose(
+        self,
+        name: str,
+        parsed: list[_SettlementRow],
+        stored: _Stored,
+        stored_lines: Counter[tuple[str, int, date]],
+    ) -> bool:
+        """Report how the file disagrees with the stored record. False when it doesn't."""
+        record, first = stored.record, parsed[0]
+        dated_on = record.received_on if isinstance(record, Payment) else record.issued_on
+        reversed_on = (
+            first.reversed_on if self.is_mapped(self.reversal_field) else record.reversed_on
+        )
+        details = {
+            name: first.extras[name] if self.is_mapped(name) else getattr(record, name)
+            for name in self.extra_fields
+        }
+        # Without the applied columns, the file doesn't say what this is applied to.
+        has_lines = self.is_mapped("invoice_number")
+        file_lines = Counter(item.line.key for item in parsed if item.line)
+        missing = stored_lines - file_lines if has_lines else Counter()
+        new = file_lines - stored_lines
+        moved_customer = record.customer_id != first.customer_id
+
+        header = [
+            (
+                "Customer",
+                self._customer_codes[record.customer_id],
+                self._customer_codes[first.customer_id],
+            ),
+            ("Date", dated_on, first.dated_on),
+            (
+                "Amount",
+                display(record.amount_minor, record.currency),
+                display(first.amount, first.currency),
+            ),
+            ("Reversal date", record.reversed_on, reversed_on),
+        ]
+        if isinstance(record, Payment):
+            header.append(("Reference", record.reference, details["reference"]))
+        changes = _changes(header)
+        # Adding a line to what is stored is normal. Removing one isn't, and neither is adding
+        # back a line that a correction removed.
+        if missing or (new and (changes or any(key in stored.removed_lines for key in new))):
+            before = [_line_of(allocation) for allocation in stored.lines]
+            after = [item.line for item in parsed if item.line]
+            changes += _changes(
+                [("Applied to", _lines_text(before, record), _lines_text(after, record))]
+            )
+        if not changes:
+            for field_name in self.extra_fields:
+                old = getattr(record, field_name)
+                if field_name != "reference" and details[field_name] != old:
+                    first.row.issues.append(_not_updated(field_name, old, details[field_name]))
+            return False
+
+        blocked = None
+        if record.currency != first.currency:
+            blocked = "A change of currency can't be accepted as a correction. Nothing is changed."
+        elif moved_customer and stored.lines and not has_lines:
+            blocked = (
+                "It is applied to invoices of the first customer, and the file doesn't say what it "
+                "is applied to now. Nothing is changed."
+            )
+        elif reversed_on and reversed_on < first.dated_on:
+            blocked = "The new date is after the stored reversal date. Nothing is changed."
+        if blocked is None:
+            self._add_proposal(
+                name, parsed, stored, changes, missing, moved_customer, reversed_on, details
+            )
+        for item in parsed:
+            item.row.refuse(_conflict(name, changes, blocked), RowStatus.CONFLICT)
+            item.row.point_at(self.entity_type, record.id)
+        return True
+
+    def _add_proposal(
+        self,
+        name: str,
+        parsed: list[_SettlementRow],
+        stored: _Stored,
+        changes: list[Change],
+        missing: Counter[tuple[str, int, date]],
+        moved_customer: bool,
+        reversed_on: date | None,
+        details: dict[str, str | None],
+    ) -> None:
+        record, first = stored.record, parsed[0]
+        dated_on = record.received_on if isinstance(record, Payment) else record.issued_on
+        # A line that stays keeps its row. When the customer changes, none can stay: each is
+        # matched again, among the new customer's invoices.
+        to_retire = Counter(missing)
+        retired = []
+        for allocation in stored.lines:
+            key = _line_of(allocation).key
+            if moved_customer or to_retire[key] > 0:
+                to_retire[key] -= 1
+                retired.append(allocation)
+        kept = Counter(_line_of(a).key for a in stored.lines if a not in retired)
+        kept_lines = [_line_of(a) for a in stored.lines if a not in retired]
+        added = []
+        for item in parsed:
+            if item.line is None:
+                continue
+            if kept[item.line.key] > 0:
+                kept[item.line.key] -= 1
+            else:
+                added.append(self._resolve(item, item.line))
+
+        moves_balance = (
+            moved_customer or dated_on != first.dated_on or record.amount_minor != first.amount
+        )
+        days = [min(dated_on, first.dated_on)] if moves_balance else []
+        days += [max(a.applied_on, dated_on) for a in retired]
+        days += [max(n.line.applied_on, first.dated_on) for n in added]
+        if record.reversed_on != reversed_on:
+            days += [day for day in (record.reversed_on, reversed_on) if day]
+
+        proposal = Proposal(
+            entity_type=self.entity_type,
+            entity_id=record.id,
+            label=f"{self.entity_type} {record.external_id}",
+            customer_id=record.customer_id,
+            from_version=record.version,
+            before=settlement_snapshot(
+                customer_id=record.customer_id,
+                external_id=record.external_id,
+                dated_on=dated_on,
+                amount=record.amount_minor,
+                currency=record.currency,
+                reversed_on=record.reversed_on,
+                details={field_name: getattr(record, field_name) for field_name in details},
+                lines=[_line_of(allocation) for allocation in stored.lines],
+            ),
+            after=settlement_snapshot(
+                customer_id=first.customer_id,
+                external_id=record.external_id,
+                dated_on=first.dated_on,
+                amount=first.amount,
+                currency=first.currency,
+                reversed_on=reversed_on,
+                details=details,
+                lines=[*kept_lines, *(n.line for n in added)],
+            ),
+            values={
+                "customer_id": first.customer_id,
+                "received_on" if isinstance(record, Payment) else "issued_on": first.dated_on,
+                "amount_minor": first.amount,
+                "reversed_on": reversed_on,
+                **details,
+            },
+            changes=changes,
+            rows=[item.row for item in parsed],
+            affects_from=min(days, default=None),
+            retired=retired,
+            added=added,
+        )
+        _add_cautions(
+            self.session,
+            proposal,
+            self._history.get(record.id, []),
+            self.batch_id,
+            [record.source_record_id, *(a.source_record_id for a in stored.lines)],
+        )
+        if retired and not proposal.cautions and not self._reversal_explains(reversed_on, record):
+            proposal.cautions.append(
+                "The file no longer shows an application that was imported before. It may have "
+                "been reversed, or the file may be from before it was made."
+            )
+        self.proposals[proposal.key] = proposal
+
+    @staticmethod
+    def _reversal_explains(reversed_on: date | None, record: Payment | Credit) -> bool:
+        return reversed_on is not None and record.reversed_on is None
+
+    def _load_stored(self) -> dict[str, _Stored]:
         owner = self._allocation_owner()
         lines: dict[int, list[Allocation]] = defaultdict(list)
-        for allocation in self.session.scalars(select(Allocation).where(owner.is_not(None))):
-            lines[getattr(allocation, owner.key)].append(allocation)
-        return {r.external_id: (r, lines[r.id]) for r in self._stored_records()}
+        removed: dict[int, set[tuple[str, int, date]]] = defaultdict(set)
+        for allocation in self.session.scalars(
+            select(Allocation).where(owner.is_not(None)).order_by(Allocation.id)
+        ):
+            owner_id = getattr(allocation, owner.key)
+            if allocation.retired_by_id is None:
+                lines[owner_id].append(allocation)
+            else:
+                removed[owner_id].add(_line_of(allocation).key)
+        return {
+            record.external_id: _Stored(record, lines[record.id], removed[record.id])
+            for record in self._stored_records()
+        }
 
     @abstractmethod
     def _allocation_owner(self) -> Any: ...
@@ -652,22 +1123,22 @@ class SettlementPlanner(Planner):
         allocation_count = 0
         for plan in self._new:
             owner_id = plan.existing_id or ids[plan.external_id]
-            for item, line, invoice_id, reason in plan.new_lines:
+            for new in plan.new_lines:
                 self.session.add(
                     Allocation(
                         **{self._allocation_owner().key: owner_id},
-                        invoice_id=invoice_id,
-                        invoice_reference=line.reference,
-                        unresolved_reason=reason,
-                        amount_minor=line.amount,
-                        applied_on=line.applied_on,
-                        source_record_id=sources[item.row.number].id,
+                        invoice_id=new.invoice_id,
+                        invoice_reference=new.line.reference,
+                        unresolved_reason=new.unresolved_reason,
+                        amount_minor=new.line.amount,
+                        applied_on=new.line.applied_on,
+                        source_record_id=sources[new.row_number].id,
                     )
                 )
                 allocation_count += 1
             for item in plan.rows:
                 if item.row.status is RowStatus.ACCEPTED:
-                    item.row.entity_type, item.row.entity_id = self.entity_type, owner_id
+                    item.row.point_at(self.entity_type, owner_id)
         self.session.flush()
         return {
             f"{self.entity_type}s_created": len(records),
@@ -681,6 +1152,7 @@ class PaymentPlanner(SettlementPlanner):
     id_field = "payment_id"
     date_field = "payment_date"
     amount_field = "payment_amount"
+    reversal_field = "reversal_date"
     extra_fields = ("method", "reference")
 
     def _allocation_owner(self) -> Any:
@@ -699,6 +1171,7 @@ class PaymentPlanner(SettlementPlanner):
             currency=first.currency,
             method=first.extras["method"],
             reference=first.extras["reference"],
+            reversed_on=first.reversed_on,
             source_record_id=source_record_id,
         )
 
@@ -709,6 +1182,7 @@ class CreditPlanner(SettlementPlanner):
     id_field = "credit_id"
     date_field = "credit_date"
     amount_field = "credit_amount"
+    reversal_field = "void_date"
     extra_fields = ("reason",)
 
     def _allocation_owner(self) -> Any:
@@ -726,6 +1200,7 @@ class CreditPlanner(SettlementPlanner):
             amount_minor=first.amount,
             currency=first.currency,
             reason=first.extras["reason"],
+            reversed_on=first.reversed_on,
             source_record_id=source_record_id,
         )
 

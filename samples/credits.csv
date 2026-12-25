@@ -1,3 +1,3 @@
-credit_id,customer_id,credit_date,credit_amount,currency,reason,invoice_number,applied_amount,applied_date
-CR-4001,C-1003,2026-11-05,500.00,USD,Returned materials,INV-2005,500.00,
-CR-4002,C-1001,2026-12-20,75.00,USD,Goodwill credit,,,
+credit_id,customer_id,credit_date,credit_amount,currency,reason,invoice_number,applied_amount,applied_date,void_date
+CR-4001,C-1003,2026-11-05,500.00,USD,Returned materials,INV-2005,500.00,,
+CR-4002,C-1001,2026-12-20,75.00,USD,Goodwill credit,,,,

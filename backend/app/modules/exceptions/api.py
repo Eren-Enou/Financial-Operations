@@ -36,6 +36,7 @@ class RuleOut(BaseModel):
 class DetectionRunOut(BaseModel):
     id: int
     as_of: date
+    is_live: bool  # False for a check as of another date, which changes no exception.
     new_count: int
     continuing_count: int
     cleared_count: int
@@ -59,6 +60,7 @@ class ExceptionOut(BaseModel):
     first_detected_on: date
     last_detected_on: date
     is_current: bool
+    recurrences: int
     created_at: datetime
     updated_at: datetime
     records: list[RecordRef]
@@ -136,6 +138,7 @@ def exceptions_out(ctx: Context, exceptions: list[FinancialException]) -> list[E
             first_detected_on=e.first_detected_on,
             last_detected_on=e.last_detected_on,
             is_current=e.is_current,
+            recurrences=e.recurrences,
             created_at=e.created_at,
             updated_at=e.updated_at,
             records=[refs[link] for link in links[e.id] if link in refs],
@@ -244,8 +247,14 @@ def list_exceptions(
 
 @router.post("/exceptions/run")
 def run_detection(ctx: ContextDep, body: RunIn) -> DetectionRunOut:
-    """Check every record against every rule, as of a reporting date."""
-    run = service.run_detection(ctx.session, as_of=body.as_of or date.today(), actor_id=ctx.user.id)
+    """Check every record against every rule.
+
+    Only a check as of today updates the exceptions. For another date, the result is kept to
+    compare with.
+    """
+    run = service.run_detection(
+        ctx.session, as_of=body.as_of or ctx.today, today=ctx.today, actor_id=ctx.user.id
+    )
     ctx.session.commit()
     return DetectionRunOut.model_validate(run, from_attributes=True)
 
