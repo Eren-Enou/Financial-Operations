@@ -1,0 +1,7 @@
+customer_id,customer_name,email,phone,payment_terms_days
+C-1001,Birch Lane Cafe,accounts@birchlane.example.com,555-0101,30
+C-1002,Copperfield Dental,billing@copperfield.example.com,555-0102,30
+C-1003,"Delta Ridge Builders, Inc.",ap@deltaridge.example.com,555-0103,30
+C-1004,Evergreen Property Group,payables@evergreen.example.com,555-0104,45
+C-1005,Foxglove Florist,hello@foxglove.example.com,555-0105,30
+C-1006,Granite Peak Outfitters,ap@granitepeak.example.com,555-0106,30

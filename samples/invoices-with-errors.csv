@@ -1,0 +1,11 @@
+invoice_number,customer_id,invoice_date,due_date,amount,currency,memo
+INV-2101,C-1001,2026-12-01,2026-12-31,310.00,USD,This row is valid
+INV-2102,C-1001,2026-12-02,2027-01-01,,USD,The amount is missing
+INV-2103,C-9999,2026-12-03,2027-01-02,100.00,USD,The customer does not exist
+INV-2104,C-1002,12/04/2026,2027-01-03,100.00,USD,The date format is not the one chosen
+INV-2105,C-1002,2026-12-05,2027-01-04,100.005,USD,Half a cent cannot be stored
+INV-2106,C-1003,2026-12-06,2027-01-05,-50.00,USD,A credit memo is not an invoice
+INV-2107,C-1003,2026-12-07,2027-01-06,100.00,XYZ,The currency is not supported
+INV-2108,C-1004,2026-12-08,,125.00,USD,No due date: imported and flagged
+,C-1004,2026-12-09,2027-01-08,90.00,USD,The invoice number is missing
+INV-2110,C-1005,2026-12-10,2027-01-09,1,250.00,USD,The comma in the amount is not quoted
