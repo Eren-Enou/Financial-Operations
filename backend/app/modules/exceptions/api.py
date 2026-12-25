@@ -199,6 +199,7 @@ def list_exceptions(
     ctx: ContextDep,
     status: ExceptionStatus | None = None,
     active_only: bool = False,
+    cleared_only: bool = False,
     rule_id: str | None = None,
     severity: Severity | None = None,
     classification: Classification | None = None,
@@ -206,12 +207,18 @@ def list_exceptions(
     entity_type: str | None = None,
     entity_id: int | None = None,
 ) -> ExceptionsOut:
-    """Exceptions, most severe first. `active_only` leaves out the resolved ones."""
+    """Exceptions, most severe first.
+
+    `active_only` keeps what needs attention: still detected, or under investigation.
+    `cleared_only` keeps what is no longer detected and that nobody picked up.
+    """
     query = select(FinancialException)
     if status is not None:
         query = query.where(FinancialException.status == status)
     if active_only:
-        query = query.where(FinancialException.status != ExceptionStatus.RESOLVED)
+        query = query.where(service.needs_attention())
+    if cleared_only:
+        query = query.where(service.cleared_untouched())
     if rule_id is not None:
         query = query.where(FinancialException.rule_id == rule_id)
     if severity is not None:

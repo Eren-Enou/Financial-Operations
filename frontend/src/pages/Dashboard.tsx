@@ -69,9 +69,9 @@ function Board(props: { board: Dashboard }) {
     <>
       <div className="stats">
         <Link className="stat" to="/exceptions">
-          <span className="stat-label">Open exceptions</span>
+          <span className="stat-label">Exceptions needing attention</span>
           <span className="stat-value">{board.open_exceptions}</span>
-          <span className="stat-note">{severe}</span>
+          <span className="stat-note">{severe || "None are critical or high"}</span>
         </Link>
         <Link className="stat" to="/tasks">
           <span className="stat-label">Outstanding tasks</span>
@@ -111,9 +111,21 @@ function Board(props: { board: Dashboard }) {
           <Panel
             title="Needs attention"
             flush
-            aside={<Link to="/exceptions">All {board.open_exceptions} exceptions</Link>}
+            aside={
+              <>
+                {board.cleared_exceptions > 0 && (
+                  <>
+                    <Link to="/exceptions?state=cleared">
+                      {board.cleared_exceptions} no longer detected
+                    </Link>
+                    {" · "}
+                  </>
+                )}
+                <Link to="/exceptions">All {board.open_exceptions}</Link>
+              </>
+            }
           >
-            <ExceptionTable brief rows={board.top_exceptions} empty="No open exceptions." />
+            <ExceptionTable brief rows={board.top_exceptions} empty="Nothing needs attention." />
           </Panel>
           <Panel title="Next tasks" flush aside={<Link to="/tasks">All tasks</Link>}>
             <TaskTable brief rows={board.next_tasks} empty="No outstanding tasks." />

@@ -1928,7 +1928,7 @@
      "Exceptions"
     ],
     "summary": "List Exceptions",
-    "description": "Exceptions, most severe first. `active_only` leaves out the resolved ones.",
+    "description": "Exceptions, most severe first.\n\n`active_only` keeps what needs attention: still detected, or under investigation.\n`cleared_only` keeps what is no longer detected and that nobody picked up.",
     "operationId": "list_exceptions_api_exceptions_get",
     "parameters": [
      {
@@ -1955,6 +1955,16 @@
        "type": "boolean",
        "default": false,
        "title": "Active Only"
+      }
+     },
+     {
+      "name": "cleared_only",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Cleared Only"
       }
      },
      {
@@ -4384,6 +4394,10 @@
       "type": "integer",
       "title": "Open Exceptions"
      },
+     "cleared_exceptions": {
+      "type": "integer",
+      "title": "Cleared Exceptions"
+     },
      "exceptions_by_severity": {
       "items": {
        "$ref": "#/components/schemas/SeverityCountOut"
@@ -4459,6 +4473,7 @@
      "currencies",
      "last_run",
      "open_exceptions",
+     "cleared_exceptions",
      "exceptions_by_severity",
      "exceptions_by_rule",
      "top_exceptions",

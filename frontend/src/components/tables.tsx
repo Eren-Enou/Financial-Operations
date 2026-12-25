@@ -16,7 +16,11 @@ export function invoiceColumns(withCustomer: boolean): Column<InvoiceRow>[] {
     {
       key: "number",
       header: "Invoice",
-      render: (r) => <Link to={`/invoices/${r.id}`}>{r.number}</Link>,
+      render: (r) => (
+        <Link className="nowrap" to={`/invoices/${r.id}`}>
+          {r.number}
+        </Link>
+      ),
       sort: (r) => r.number,
     },
     withCustomer && {

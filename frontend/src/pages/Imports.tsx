@@ -220,9 +220,11 @@ function Decision(props: { batch: ImportBatch }) {
       {batch.status === "previewed" && (
         <div className="notice">
           <span>
-            {batch.is_duplicate || batch.accepted_rows === 0
-              ? "This file has nothing to import."
-              : `This is a preview. Confirming imports ${plural(batch.accepted_rows, "row")} and leaves ${batch.total_rows - batch.accepted_rows} out.`}
+            {batch.is_duplicate
+              ? "There is nothing to import."
+              : batch.accepted_rows === 0
+                ? "No row of this file can be imported."
+                : `This is a preview. Confirming imports ${plural(batch.accepted_rows, "row")} and leaves ${batch.total_rows - batch.accepted_rows} out.`}
           </span>
           <span className="actions">
             <button

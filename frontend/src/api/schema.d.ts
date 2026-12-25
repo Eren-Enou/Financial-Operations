@@ -427,7 +427,10 @@ export interface paths {
         };
         /**
          * List Exceptions
-         * @description Exceptions, most severe first. `active_only` leaves out the resolved ones.
+         * @description Exceptions, most severe first.
+         *
+         *     `active_only` keeps what needs attention: still detected, or under investigation.
+         *     `cleared_only` keeps what is no longer detected and that nobody picked up.
          */
         get: operations["list_exceptions_api_exceptions_get"];
         put?: never;
@@ -960,6 +963,8 @@ export interface components {
             last_run: components["schemas"]["DetectionRunOut"] | null;
             /** Open Exceptions */
             open_exceptions: number;
+            /** Cleared Exceptions */
+            cleared_exceptions: number;
             /** Exceptions By Severity */
             exceptions_by_severity: components["schemas"]["SeverityCountOut"][];
             /** Exceptions By Rule */
@@ -2710,6 +2715,7 @@ export interface operations {
             query?: {
                 status?: components["schemas"]["ExceptionStatus"] | null;
                 active_only?: boolean;
+                cleared_only?: boolean;
                 rule_id?: string | null;
                 severity?: components["schemas"]["Severity-Input"] | null;
                 classification?: components["schemas"]["Classification"] | null;

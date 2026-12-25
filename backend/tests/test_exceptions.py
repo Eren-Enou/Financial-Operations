@@ -164,6 +164,31 @@ def test_investigation_history(sample_api: Api) -> None:
     assert (reopened["status"], reopened["outcome"]) == ("open", None)
 
 
+def test_importing_invoices_before_payments_leaves_no_false_alarms(sample_api: Api) -> None:
+    """sample_api imports invoices first, so paid ones look overdue until payments arrive."""
+    detect(sample_api)
+    everything = sample_api.get("/exceptions")["rows"]
+    cleared = sample_api.get("/exceptions", cleared_only=True)["rows"]
+    assert cleared, "The sample files no longer cover this case."
+    assert all(e["status"] == "open" and not e["is_current"] for e in cleared)
+
+    active = sample_api.get("/exceptions", active_only=True)["rows"]
+    assert {e["id"] for e in active} == {e["id"] for e in everything if e["is_current"]}
+    board = sample_api.get("/dashboard", as_of=AS_OF)
+    run = board["last_run"]
+    assert board["open_exceptions"] == len(active) == run["new_count"] + run["continuing_count"]
+    assert board["cleared_exceptions"] == len(cleared)
+    assert all(e["is_current"] for e in board["top_exceptions"])
+
+    # Somebody who is looking into one still has it on the list, to conclude it themselves.
+    sample_api.post(f"/exceptions/{cleared[0]['id']}/status", {"status": "investigating"})
+    active = sample_api.get("/exceptions", active_only=True)["rows"]
+    assert cleared[0]["id"] in {e["id"] for e in active}
+    after = sample_api.get("/dashboard", as_of=AS_OF)
+    assert after["open_exceptions"] == board["open_exceptions"] + 1
+    assert after["cleared_exceptions"] == board["cleared_exceptions"] - 1
+
+
 def test_paid_invoice_is_marked_as_no_longer_detected_but_not_closed(sample_api: Api) -> None:
     detect(sample_api)
     exception = next(

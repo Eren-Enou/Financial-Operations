@@ -36,7 +36,8 @@ export function ExceptionsPage() {
   const rules = useApi<Rule[]>("/exceptions/rules");
   const query = useApi<Exceptions>("/exceptions", {
     active_only: state === "active",
-    status: state === "active" || state === "all" ? "" : state,
+    cleared_only: state === "cleared",
+    status: ["active", "cleared", "all"].includes(state) ? "" : state,
     rule_id: get("rule_id"),
     severity: get("severity"),
     classification: get("classification"),
@@ -54,8 +55,8 @@ export function ExceptionsPage() {
             <Field label="Status">
               <select value={state} onChange={(e) => set("state", e.target.value)}>
                 <Options
-                  values={["active", "open", "investigating", "resolved", "all"]}
-                  names={{ active: "Not resolved" }}
+                  values={["active", "investigating", "cleared", "resolved", "all"]}
+                  names={{ active: "Needs attention", cleared: "No longer detected" }}
                 />
               </select>
             </Field>
@@ -92,6 +93,12 @@ export function ExceptionsPage() {
             </Field>
           </div>
           {rule && <p className="muted">{rule.description}</p>}
+          {state === "cleared" && (
+            <p className="muted">
+              A later check stopped finding these before anyone looked at them, often because a
+              payment arrived after its invoice. They stay on record until someone resolves them.
+            </p>
+          )}
         </div>
         <Loaded query={query}>
           {(data) => <ExceptionTable rows={data.rows} empty="No exceptions match." />}

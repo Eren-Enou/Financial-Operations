@@ -5,7 +5,7 @@ from datetime import date
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.modules.audit.api import AuditEventOut, recent_events
 from app.modules.exceptions.api import (
@@ -17,7 +17,7 @@ from app.modules.exceptions.api import (
 )
 from app.modules.exceptions.models import FinancialException
 from app.modules.exceptions.rules import RULES, Severity
-from app.modules.exceptions.service import ExceptionStatus, latest_run
+from app.modules.exceptions.service import cleared_untouched, latest_run, needs_attention
 from app.modules.identity.context import ContextDep
 from app.modules.imports.api import ImportOut, batches_out
 from app.modules.imports.models import ImportBatch
@@ -66,6 +66,7 @@ class DashboardOut(BaseModel):
     currencies: list[TotalsOut]
     last_run: DetectionRunOut | None
     open_exceptions: int
+    cleared_exceptions: int
     exceptions_by_severity: list[SeverityCountOut]
     exceptions_by_rule: list[RuleCountOut]
     top_exceptions: list[ExceptionOut]
@@ -85,15 +86,7 @@ def dashboard(ctx: ContextDep, as_of: AsOf = None) -> DashboardOut:
     ledger = ledger_for(ctx, as_of)
     names = customer_names(session)
 
-    exceptions = ranked(
-        list(
-            session.scalars(
-                select(FinancialException).where(
-                    FinancialException.status != ExceptionStatus.RESOLVED
-                )
-            )
-        )
-    )
+    exceptions = ranked(list(session.scalars(select(FinancialException).where(needs_attention()))))
     severities = Counter(e.severity for e in exceptions)
     rules = Counter(e.rule_id for e in exceptions)
 
@@ -125,6 +118,10 @@ def dashboard(ctx: ContextDep, as_of: AsOf = None) -> DashboardOut:
         currencies=[totals_out(t) for t in ledger.totals.values()],
         last_run=run_out(latest_run(session)),
         open_exceptions=len(exceptions),
+        cleared_exceptions=session.scalar(
+            select(func.count()).select_from(FinancialException).where(cleared_untouched())
+        )
+        or 0,
         exceptions_by_severity=[
             SeverityCountOut(severity=s, count=severities[s]) for s in reversed(Severity)
         ],

@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import date
 from enum import StrEnum
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.db import utc_now
@@ -34,6 +34,29 @@ class Outcome(StrEnum):
     DISCREPANCY_CORRECTED = "discrepancy_corrected"  # Real, and fixed in the source system.
     DISCREPANCY_ACCEPTED = "discrepancy_accepted"  # Real, and left as it is.
     NOT_A_DISCREPANCY = "not_a_discrepancy"
+
+
+def needs_attention() -> ColumnElement[bool]:
+    """Still detected, or picked up by somebody who has yet to conclude.
+
+    Importing invoices before their payments makes paid invoices look overdue for a moment.
+    Those findings clear by themselves, and must not bury the ones that are real.
+    """
+    return or_(
+        FinancialException.status == ExceptionStatus.INVESTIGATING,
+        and_(
+            FinancialException.status == ExceptionStatus.OPEN,
+            FinancialException.is_current.is_(True),
+        ),
+    )
+
+
+def cleared_untouched() -> ColumnElement[bool]:
+    """No longer detected, and nobody has looked at it. Kept for the record, never auto-closed."""
+    return and_(
+        FinancialException.status == ExceptionStatus.OPEN,
+        FinancialException.is_current.is_(False),
+    )
 
 
 def run_detection(session: Session, *, as_of: date, actor_id: int | None) -> DetectionRun:
